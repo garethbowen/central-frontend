@@ -5,7 +5,9 @@ var __handle = function(e) {
   var error = document.getElementById('loading-error');
   var message = document.getElementById('error-message');
   var msg = e.message || (e.reason && e.reason.message) || 'An unknown error occurred.';
-  console.error(e.message, e.error, e);
+  console.error("Failed object:", e.target, "Type:", e.type);
+  // If using IndexedDB or FileReader, the actual error is on target.error:
+  console.error("Target error:", e.target?.error);
   console.error('FATAL ERROR while loading forms app:', msg);
   spinner.style.display = 'none';
   if (error) error.style.display = 'block';

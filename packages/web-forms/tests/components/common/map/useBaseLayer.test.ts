@@ -88,6 +88,7 @@ describe('useBaseLayer', () => {
       const onProviderError = vi.fn();
       const mapInstance = new OlMap();
       useBaseLayer(mapInstance, GOOGLE_PROVIDER, onProviderError);
+
       await vi.waitFor(() => expect(getBaseSource(mapInstance).getState()).toBe('ready'));
       expect(onProviderError).not.toHaveBeenCalled();
     });

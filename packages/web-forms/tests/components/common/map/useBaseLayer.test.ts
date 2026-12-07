@@ -84,7 +84,7 @@ describe('useBaseLayer', () => {
 
   describe('with the Google provider', () => {
     it('does not report an error when the session is created', async () => {
-      vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(sessionResponse()));
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(sessionResponse());
       const onProviderError = vi.fn();
       const mapInstance = new OlMap();
       useBaseLayer(mapInstance, GOOGLE_PROVIDER, onProviderError);

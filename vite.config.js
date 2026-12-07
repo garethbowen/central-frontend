@@ -13,6 +13,7 @@ except according to the terms contained in the LICENSE file.
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite';
 import vue from '@vitejs/plugin-vue';
 import { FontExtractor } from 'vite-font-extractor-plugin';
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'url';
@@ -23,6 +24,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const webFormsPackage = JSON.parse(
   readFileSync(resolve(__dirname, 'packages/web-forms/package.json'), 'utf-8')
 );
+
+// NOTE: must match the regex paths defined in Nginx
+// matches public link paths and Enketo style paths, eg: /f/{enketoId}?st={token}
+const WF_PUBLIC_FORM_REGEX = /^\/f\//;
+
+// NOTE: must match the regex paths defined in Nginx
+// matches restful forms paths, eg: /projects/{projectId}/forms/{formId}/submissions/{submissionId}/edit
+const WF_REST_REGEX = /^\/projects\/\d+\/forms\/[^/]+(?:\/draft)?(?:\/preview|\/submissions\/new(?:\/offline)?\/?|\/submissions\/[^/]+\/edit)\/?/;
 
 // The default is es2020, but we need es2022 or later because Web Forms uses
 // top-level await.
@@ -54,15 +63,7 @@ const devAppRouter = () => ({
   name: 'dev-app-router',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
-      // NOTE: must match the regex paths defined in Nginx
-
-      // matches public link paths and Enketo style paths, eg: /f/{enketoId}?st={token}
-      const enketoRegex = /^\/f\//;
-
-      // matches restful forms paths, eg: /projects/{projectId}/forms/{formId}/submissions/{submissionId}/edit
-      const restRegex = /^\/projects\/\d+\/forms\/[^/]+(?:\/draft)?(?:\/preview|\/submissions\/new(?:\/offline)?\/?|\/submissions\/[^/]+\/edit)\/?/;
-
-      if (enketoRegex.test(req.url) || restRegex.test(req.url)) {
+      if (WF_PUBLIC_FORM_REGEX.test(req.url) || WF_REST_REGEX.test(req.url)) {
         req.url = '/apps/forms/index.html';
       }
       next();
@@ -70,82 +71,103 @@ const devAppRouter = () => ({
   }
 });
 
-export default defineConfig(({ mode }) => ({
-  envPrefix: ['VITE_'],
-  plugins: [
-    vue(),
-    devAppRouter(),
-    // Without explicit `targets` fonts, the plugin tries to subset/minimize all local fonts that's
-    // we have add 'Roboto' to the ignore list, which we don't want to subset.
-    // Setting 'Material Symbol Outline' explicitly in the `targets` is not nice because then we
-    // would need to list down all required icons in here in `ligatures` option. 'auto' doesn't work
-    // if `targets` are specified.
-    FontExtractor({
-      type: 'auto',
-      cache: true,
-      ignore: ['Roboto']
-    }),
-    VueI18nPlugin({
-      include: resolve(dirname(fileURLToPath(import.meta.url)), './apps/central/src/locales/**'),
-      compositionOnly: false,
-      defaultSFCLang: 'json5',
-      // We install what we need in src/container.js.
-      fullInstall: false,
-      dropMessageCompiler: true
-    })
-  ],
-  resolve: {
-    alias: {
-      '@getodk/common': resolve(__dirname, './packages/common/src'),
-      '@getodk/web-forms': resolve(__dirname, './packages/web-forms/src'),
-      '@getodk/xforms-engine': resolve(__dirname, './packages/xforms-engine/src'),
-      '@getodk/xpath': resolve(__dirname, './packages/xpath/src'),
-      'primevue/menuitem': 'primevue/menu',
-    }
-  },
-  define: {
-    __WEB_FORMS_VERSION__: JSON.stringify(webFormsPackage.version)
-  },
-  build: {
-    target: buildTarget,
-    // `false` during dev for performance reasons
-    reportCompressedSize: mode === 'production',
-    rollupOptions: {
-      input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        forms: resolve(import.meta.dirname, 'apps/forms/index.html'),
-      },
-      output: {
-        entryFileNames: (chunkInfo) => {
-          const moduleId = chunkInfo.facadeModuleId;
-          if (moduleId && moduleId.includes('/apps/forms/')) {
-            return 'assets/forms/[name]-[hash].js';
+export default defineConfig(({ mode }) => {
+  // Default to 'central' if not specified, or 'all' during `vite dev`
+  const targetApp = process.env.BUILD_APP || (mode === 'development' ? 'dev' : 'central');
+  const isForms = targetApp === 'forms';
+  const isCentral = targetApp === 'central';
+
+  return {
+    envPrefix: ['VITE_'],
+    plugins: [
+      vue(),
+      ...(targetApp === 'dev' ? [devAppRouter()] : []),
+      FontExtractor({
+        type: 'auto',
+        cache: true,
+        ignore: ['Roboto']
+      }),
+      // ONLY load VitePWA for the forms build (or dev if desired)
+      ...(isForms ? [
+        VitePWA({
+          registerType: 'autoUpdate',
+          manifest: {
+            name: 'ODK Web Forms',
+            short_name: 'ODK Forms',
+            start_url: '/',
+            scope: '/',
+            display: 'standalone',
+          },
+          workbox: {
+            globPatterns: ['**/*.{js,css,html,woff,woff2,ico,png,svg,wasm}'],
+            navigateFallback: '/apps/forms/index.html',
+            navigateFallbackAllowlist: [WF_PUBLIC_FORM_REGEX, WF_REST_REGEX]
           }
-          return 'assets/central/[name]-[hash].js';
-        }
-      },
-      onwarn(warning, warn) {
-        if (warning.code === 'EVAL' && warning.id?.endsWith('web-tree-sitter/tree-sitter.js')) {
-          return; // ignore eval warning for tree-sitter
-        }
-        warn(warning);
+        })
+      ] : []),
+      VueI18nPlugin({
+        include: resolve(dirname(fileURLToPath(import.meta.url)), './apps/central/src/locales/**'),
+        compositionOnly: false,
+        defaultSFCLang: 'json5',
+        fullInstall: false,
+        dropMessageCompiler: true
+      })
+    ],
+    resolve: {
+      alias: {
+        '@getodk/common': resolve(__dirname, './packages/common/src'),
+        '@getodk/web-forms': resolve(__dirname, './packages/web-forms/src'),
+        '@getodk/xforms-engine': resolve(__dirname, './packages/xforms-engine/src'),
+        '@getodk/xpath': resolve(__dirname, './packages/xpath/src'),
+        'primevue/menuitem': 'primevue/menu',
+      }
+    },
+    define: {
+      __WEB_FORMS_VERSION__: JSON.stringify(webFormsPackage.version)
+    },
+    build: {
+      target: buildTarget,
+      reportCompressedSize: mode === 'production',
+      cssCodeSplit: false,
+      emptyOutDir: isCentral, // don't wipe dist/ when the forms app builds
+      rollupOptions: {
+        input: targetApp === 'dev' ?
+          {
+            main: resolve(import.meta.dirname, 'index.html'),
+            forms: resolve(import.meta.dirname, 'apps/forms/index.html'),
+          }
+          : isForms
+            ? { forms: resolve(import.meta.dirname, 'apps/forms/index.html') }
+            : { main: resolve(import.meta.dirname, 'index.html') },
+        output: {
+          // Put all JS/CSS/assets for each app into its own isolated folder
+          entryFileNames: `assets/${targetApp}/[name]-[hash].js`,
+          chunkFileNames: `assets/${targetApp}/[name]-[hash].js`,
+          assetFileNames: `assets/${targetApp}/[name]-[hash].[ext]`,
+        },
+        onwarn(warning, warn) {
+          if (warning.code === 'EVAL' && warning.id?.endsWith('web-tree-sitter/tree-sitter.js')) {
+            return;
+          }
+          warn(warning);
+        },
       },
     },
-  },
-  test: {
-    environment: 'jsdom',
-    browser: {
-      enabled: true,
-      headless: true,
-      screenshotFailures: false,
-      provider: playwright(),
-      instances: [{ browser: 'chromium' }],
+    test: {
+      environment: 'jsdom',
+      browser: {
+        enabled: true,
+        headless: true,
+        screenshotFailures: false,
+        provider: playwright(),
+        instances: [{ browser: 'chromium' }],
+      },
     },
-  },
-  // Not sure why this is needed in addition to build.target above and why it's
-  // only an issue in development. `npm run dev` doesn't work without this.
-  optimizeDeps: mode === 'development'
-    ? { esbuildOptions: { target: buildTarget } }
-    : {},
-  server: devServer
-}));
+    // Not sure why this is needed in addition to build.target above and why it's
+    // only an issue in development. `npm run dev` doesn't work without this.
+    optimizeDeps: mode === 'development'
+      ? { esbuildOptions: { target: buildTarget } }
+      : {},
+    server: devServer
+  };
+});

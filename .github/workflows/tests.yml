@@ -107,6 +107,7 @@ jobs:
         persist-credentials: false
     - uses: $/.github/actions/relegate-azure-mirrors
     - name: Clone getodk/central repo
+    # TODO revert before merging!
       run: |
         git clone -b 956-offline-launch https://github.com/garethbowen/central.git
         cd central

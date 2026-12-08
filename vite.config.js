@@ -71,9 +71,40 @@ const devAppRouter = () => ({
   }
 });
 
+const getFormsPwaPlugin = () => {
+  return VitePWA({
+    registerType: 'autoUpdate',
+    manifest: {
+      name: 'ODK Web Forms',
+      short_name: 'ODK Forms',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+    },
+    workbox: {
+      globPatterns: ['**/*.{js,css,html,woff,woff2,ico,png,svg,wasm}'],
+      navigateFallback: '/apps/forms/index.html',
+      navigateFallbackAllowlist: [WF_PUBLIC_FORM_REGEX, WF_REST_REGEX]
+    }
+  });
+};
+
+const getRollupInput = (targetApp) => {
+  const main = resolve(import.meta.dirname, 'index.html');
+  const forms = resolve(import.meta.dirname, 'apps/forms/index.html');
+  if (targetApp === 'forms') {
+    return { forms };
+  }
+  if (targetApp === 'central') {
+    return { main };
+  }
+  return { main, forms };
+};
+
 export default defineConfig(({ mode }) => {
   // Default to 'central' if not specified, or 'all' during `vite dev`
   const targetApp = process.env.BUILD_APP || (mode === 'development' ? 'dev' : 'central');
+  const isDev = targetApp === 'dev';
   const isForms = targetApp === 'forms';
   const isCentral = targetApp === 'central';
 
@@ -81,37 +112,20 @@ export default defineConfig(({ mode }) => {
     envPrefix: ['VITE_'],
     plugins: [
       vue(),
-      ...(targetApp === 'dev' ? [devAppRouter()] : []),
+      ...(isDev ? [devAppRouter()] : []),
       FontExtractor({
         type: 'auto',
         cache: true,
         ignore: ['Roboto']
       }),
-      // ONLY load VitePWA for the forms build (or dev if desired)
-      ...(isForms ? [
-        VitePWA({
-          registerType: 'autoUpdate',
-          manifest: {
-            name: 'ODK Web Forms',
-            short_name: 'ODK Forms',
-            start_url: '/',
-            scope: '/',
-            display: 'standalone',
-          },
-          workbox: {
-            globPatterns: ['**/*.{js,css,html,woff,woff2,ico,png,svg,wasm}'],
-            navigateFallback: '/apps/forms/index.html',
-            navigateFallbackAllowlist: [WF_PUBLIC_FORM_REGEX, WF_REST_REGEX]
-          }
-        })
-      ] : []),
       VueI18nPlugin({
         include: resolve(dirname(fileURLToPath(import.meta.url)), './apps/central/src/locales/**'),
         compositionOnly: false,
         defaultSFCLang: 'json5',
         fullInstall: false,
         dropMessageCompiler: true
-      })
+      }),
+      ...(isForms || isDev ? [ getFormsPwaPlugin() ] : [])
     ],
     resolve: {
       alias: {
@@ -131,16 +145,8 @@ export default defineConfig(({ mode }) => {
       cssCodeSplit: false,
       emptyOutDir: isCentral, // don't wipe dist/ when the forms app builds
       rollupOptions: {
-        input: targetApp === 'dev' ?
-          {
-            main: resolve(import.meta.dirname, 'index.html'),
-            forms: resolve(import.meta.dirname, 'apps/forms/index.html'),
-          }
-          : isForms
-            ? { forms: resolve(import.meta.dirname, 'apps/forms/index.html') }
-            : { main: resolve(import.meta.dirname, 'index.html') },
+        input: getRollupInput(targetApp),
         output: {
-          // Put all JS/CSS/assets for each app into its own isolated folder
           entryFileNames: `assets/${targetApp}/[name]-[hash].js`,
           chunkFileNames: `assets/${targetApp}/[name]-[hash].js`,
           assetFileNames: `assets/${targetApp}/[name]-[hash].[ext]`,

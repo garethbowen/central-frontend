@@ -110,7 +110,12 @@ export default defineConfig(({ mode }) => ({
   envPrefix: ['VITE_'],
   plugins: [
     vue(),
-    ...(mode === 'development' ? [devAppRouter()] : []),
+    devAppRouter(),
+    // Without explicit `targets` fonts, the plugin tries to subset/minimize all local fonts that's
+    // we have add 'Roboto' to the ignore list, which we don't want to subset.
+    // Setting 'Material Symbol Outline' explicitly in the `targets` is not nice because then we
+    // would need to list down all required icons in here in `ligatures` option. 'auto' doesn't work
+    // if `targets` are specified.
     FontExtractor({
       type: 'auto',
       cache: true,
@@ -120,6 +125,7 @@ export default defineConfig(({ mode }) => ({
       include: resolve(dirname(fileURLToPath(import.meta.url)), './apps/central/src/locales/**'),
       compositionOnly: false,
       defaultSFCLang: 'json5',
+      // We install what we need in src/container.js.
       fullInstall: false,
       dropMessageCompiler: true
     }),
@@ -139,9 +145,10 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: buildTarget,
+    // `false` during dev for performance reasons
     reportCompressedSize: mode === 'production',
     cssCodeSplit: false,
-    emptyOutDir: isCentral, // don't wipe dist/ when the forms app builds
+    emptyOutDir: isCentral, // don't wipe dist when the forms app builds
     rollupOptions: {
       input: getRollupInput(),
       output: {
@@ -151,7 +158,7 @@ export default defineConfig(({ mode }) => ({
       },
       onwarn(warning, warn) {
         if (warning.code === 'EVAL' && warning.id?.endsWith('web-tree-sitter/tree-sitter.js')) {
-          return;
+          return; // ignore eval warning for tree-sitter
         }
         warn(warning);
       },

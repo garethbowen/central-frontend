@@ -2,6 +2,7 @@ import type { Component } from 'vue';
 import { createApp } from 'vue';
 import PrimeVue from 'primevue/config';
 import { odkThemePreset } from '../../../packages/web-forms/src/odk-theme-preset';
+import { registerSW } from 'virtual:pwa-register';
 
 import { DEFAULT_MAP_PROVIDER, type MapProvider, webFormsPlugin } from '@getodk/web-forms';
 import Forms from './Forms.vue';
@@ -34,6 +35,15 @@ const resolveMapProvider = (googleMapsKey: string | undefined): MapProvider => {
 };
 
 const clientConfig = await fetchClientConfig();
+
+registerSW({
+  onRegisterError(error) {
+    if (error && (error.name === 'InvalidStateError' || error.name === 'AbortError')) {
+      return;
+    }
+    console.error('Service worker registration failed: ', error);
+  }
+});
 
 const app = createApp(Forms as Component);
 initSentry(app, 'web-forms', clientConfig.sentryDsn);

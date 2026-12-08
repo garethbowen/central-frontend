@@ -6,7 +6,6 @@ import {
   getFormByEnketoId,
   getFormByFormId,
   getFormXml,
-  getProject,
   getSubmissionAttachmentNames,
   type Project,
   queryString,
@@ -15,6 +14,7 @@ import {
 import Dialog from './dialog.vue';
 import { hideSpinner } from '../utils/spinner.ts';
 import { getDefaultParameters } from '../utils/default-parameters.ts';
+import { get as getProject } from '../db/project.ts';
 
 const props = defineProps({
   draft: Boolean,

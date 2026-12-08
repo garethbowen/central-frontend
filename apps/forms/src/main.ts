@@ -38,9 +38,10 @@ const clientConfig = await fetchClientConfig();
 
 registerSW({
   onRegisterError(error) {
-    if (error && (error.name === 'InvalidStateError' || error.name === 'AbortError')) {
+    if (error instanceof Error && (error.name === 'InvalidStateError' || error.name === 'AbortError')) {
       return;
     }
+    // eslint-disable-next-line no-console
     console.error('Service worker registration failed: ', error);
   }
 });

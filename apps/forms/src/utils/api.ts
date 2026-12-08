@@ -12,6 +12,7 @@ export interface Form {
 }
 
 export interface Project {
+  id: number;
   verbs: string[];
 }
 

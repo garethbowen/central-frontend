@@ -11,30 +11,15 @@ import router from './router';
 import { i18n } from './i18n';
 import initSentry from './utils/sentry';
 import { MAP_PROVIDER } from './utils/injection-keys';
+import { get as getClientConfig } from './db/client-config.ts';
 
 import './assets/style.scss';
-
-interface ClientConfig {
-  sentryDsn?: string;
-  googleMapsKey?: string;
-}
-
-const fetchClientConfig = async (): Promise<ClientConfig> => {
-  try {
-    const response = await fetch('/client-config.json');
-    return await response.json() as ClientConfig;
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error('Failed to fetch /client-config.json', error);
-    return {};
-  }
-};
 
 const resolveMapProvider = (googleMapsKey: string | undefined): MapProvider => {
   return googleMapsKey ? { name: 'google', apiKey: googleMapsKey } : DEFAULT_MAP_PROVIDER;
 };
 
-const clientConfig = await fetchClientConfig();
+const clientConfig = await getClientConfig();
 
 registerSW({
   onRegisterError(error) {

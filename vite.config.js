@@ -37,6 +37,11 @@ const WF_REST_REGEX = /^\/projects\/\d+\/forms\/[^/]+(?:\/draft)?(?:\/preview|\/
 // top-level await.
 const buildTarget = 'es2022';
 
+// Default to 'central' if not specified, or 'all' during `vite dev`
+const targetApp = process.env.BUILD_APP || 'central';
+const isForms = targetApp === 'forms';
+const isCentral = targetApp === 'central';
+
 // Requests to forward to nginx
 const proxyPaths = [
   '/v1',
@@ -89,91 +94,83 @@ const getFormsPwaPlugin = () => {
   });
 };
 
-const getRollupInput = (targetApp) => {
+const getRollupInput = () => {
   const main = resolve(import.meta.dirname, 'index.html');
   const forms = resolve(import.meta.dirname, 'apps/forms/index.html');
-  if (targetApp === 'forms') {
+  if (isForms) {
     return { forms };
   }
-  if (targetApp === 'central') {
+  if (isCentral) {
     return { main };
   }
   return { main, forms };
 };
 
-export default defineConfig(({ mode }) => {
-  // Default to 'central' if not specified, or 'all' during `vite dev`
-  const targetApp = process.env.BUILD_APP || (mode === 'development' ? 'dev' : 'central');
-  const isDev = targetApp === 'dev';
-  const isForms = targetApp === 'forms';
-  const isCentral = targetApp === 'central';
-
-  return {
-    envPrefix: ['VITE_'],
-    plugins: [
-      vue(),
-      ...(isDev ? [devAppRouter()] : []),
-      FontExtractor({
-        type: 'auto',
-        cache: true,
-        ignore: ['Roboto']
-      }),
-      VueI18nPlugin({
-        include: resolve(dirname(fileURLToPath(import.meta.url)), './apps/central/src/locales/**'),
-        compositionOnly: false,
-        defaultSFCLang: 'json5',
-        fullInstall: false,
-        dropMessageCompiler: true
-      }),
-      ...(isForms || isDev ? [ getFormsPwaPlugin() ] : [])
-    ],
-    resolve: {
-      alias: {
-        '@getodk/common': resolve(__dirname, './packages/common/src'),
-        '@getodk/web-forms': resolve(__dirname, './packages/web-forms/src'),
-        '@getodk/xforms-engine': resolve(__dirname, './packages/xforms-engine/src'),
-        '@getodk/xpath': resolve(__dirname, './packages/xpath/src'),
-        'primevue/menuitem': 'primevue/menu',
-      }
-    },
-    define: {
-      __WEB_FORMS_VERSION__: JSON.stringify(webFormsPackage.version)
-    },
-    build: {
-      target: buildTarget,
-      reportCompressedSize: mode === 'production',
-      cssCodeSplit: false,
-      emptyOutDir: isCentral, // don't wipe dist/ when the forms app builds
-      rollupOptions: {
-        input: getRollupInput(targetApp),
-        output: {
-          entryFileNames: `assets/${targetApp}/[name]-[hash].js`,
-          chunkFileNames: `assets/${targetApp}/[name]-[hash].js`,
-          assetFileNames: `assets/${targetApp}/[name]-[hash].[ext]`,
-        },
-        onwarn(warning, warn) {
-          if (warning.code === 'EVAL' && warning.id?.endsWith('web-tree-sitter/tree-sitter.js')) {
-            return;
-          }
-          warn(warning);
-        },
+export default defineConfig(({ mode }) => ({
+  envPrefix: ['VITE_'],
+  plugins: [
+    vue(),
+    ...(mode === 'development' ? [devAppRouter()] : []),
+    FontExtractor({
+      type: 'auto',
+      cache: true,
+      ignore: ['Roboto']
+    }),
+    VueI18nPlugin({
+      include: resolve(dirname(fileURLToPath(import.meta.url)), './apps/central/src/locales/**'),
+      compositionOnly: false,
+      defaultSFCLang: 'json5',
+      fullInstall: false,
+      dropMessageCompiler: true
+    }),
+    ...(isForms || mode === 'development' ? [ getFormsPwaPlugin() ] : [])
+  ],
+  resolve: {
+    alias: {
+      '@getodk/common': resolve(__dirname, './packages/common/src'),
+      '@getodk/web-forms': resolve(__dirname, './packages/web-forms/src'),
+      '@getodk/xforms-engine': resolve(__dirname, './packages/xforms-engine/src'),
+      '@getodk/xpath': resolve(__dirname, './packages/xpath/src'),
+      'primevue/menuitem': 'primevue/menu',
+    }
+  },
+  define: {
+    __WEB_FORMS_VERSION__: JSON.stringify(webFormsPackage.version)
+  },
+  build: {
+    target: buildTarget,
+    reportCompressedSize: mode === 'production',
+    cssCodeSplit: false,
+    emptyOutDir: isCentral, // don't wipe dist/ when the forms app builds
+    rollupOptions: {
+      input: getRollupInput(),
+      output: {
+        entryFileNames: `assets/${targetApp}/[name]-[hash].js`,
+        chunkFileNames: `assets/${targetApp}/[name]-[hash].js`,
+        assetFileNames: `assets/${targetApp}/[name]-[hash].[ext]`,
+      },
+      onwarn(warning, warn) {
+        if (warning.code === 'EVAL' && warning.id?.endsWith('web-tree-sitter/tree-sitter.js')) {
+          return;
+        }
+        warn(warning);
       },
     },
-    test: {
-      environment: 'jsdom',
-      browser: {
-        enabled: true,
-        headless: true,
-        screenshotFailures: false,
-        provider: playwright(),
-        instances: [{ browser: 'chromium' }],
-      },
+  },
+  test: {
+    environment: 'jsdom',
+    browser: {
+      enabled: true,
+      headless: true,
+      screenshotFailures: false,
+      provider: playwright(),
+      instances: [{ browser: 'chromium' }],
     },
-    // Not sure why this is needed in addition to build.target above and why it's
-    // only an issue in development. `npm run dev` doesn't work without this.
-    optimizeDeps: mode === 'development'
-      ? { esbuildOptions: { target: buildTarget } }
-      : {},
-    server: devServer
-  };
-});
+  },
+  // Not sure why this is needed in addition to build.target above and why it's
+  // only an issue in development. `npm run dev` doesn't work without this.
+  optimizeDeps: mode === 'development'
+    ? { esbuildOptions: { target: buildTarget } }
+    : {},
+  server: devServer
+}));

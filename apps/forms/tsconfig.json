@@ -43,7 +43,7 @@
     "noUnusedParameters": true,
     "strict": true,
 
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client", "vite-plugin-pwa/client"]
   },
   "include": ["src", "test", "env.d.ts", "eslint.config.js"],
   "files": ["./tsconfig.json"],

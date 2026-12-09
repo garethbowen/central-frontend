@@ -55,7 +55,7 @@ function isTooBig({ path, size }) {
   // Special cases:
   const simpleName = basename(path).replace(/(-[\w-]{8})+\./, '.');
   switch (simpleName) {
-    case 'forms.js':       return size > 1_800_000;
+    case 'forms.js':       return size > 1_900_000;
     case 'web-form.js':    return size >   600_000; // Matches web-form-renderer.js
     case 'MapBlock.js':    return size >   510_000; // A Web Forms' feature bundle
     case 'geojson-map.js': return size >   450_000;

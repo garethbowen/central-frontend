@@ -84,7 +84,7 @@ export const getSubmissionAttachmentNames = async (projectId: number, formId: st
     .map(attachment => attachment.name);
 };
 
-export const getFormXml = async (projectId: number, formId: string, draft: boolean, st?: string | null) => {
+export const getFormXml = async (projectId: number, formId: string, draft: boolean, st?: string | null): Promise<string> => {
   const draftPath = draft ? '/draft' : '';
   const qs = queryString({ st });
   const url = `/v1/projects/${projectId}/forms/${formId}${draftPath}.xml${qs}`;

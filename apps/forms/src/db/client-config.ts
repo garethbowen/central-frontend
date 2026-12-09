@@ -20,10 +20,9 @@ const fetchFromCentral = async (): Promise<ClientConfig> => {
 };
 
 export async function get(): Promise<ClientConfig> {
-  const localConfig = await getClientConfig();
-  // TODO we need to fetch even if a local one exists so we can update if it's changed
-  if (localConfig) {
-    return localConfig;
+  const local = await getClientConfig();
+  if (local) {
+    return local;
   }
 
   return fetchFromCentral();

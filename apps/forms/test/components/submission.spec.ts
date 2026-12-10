@@ -14,12 +14,26 @@ vi.mock('vue-router', async () => {
   };
 });
 
+vi.mock('../../src/db/fs', () => ({
+  readFormXml: vi.fn(),
+  writeFormXml: vi.fn(),
+}));
+
+vi.mock('../../src/db/index', () => ({
+  getProject: vi.fn(),
+  setProject: vi.fn(),
+  getFormById: vi.fn(),
+  getFormByEnketoId: vi.fn(),
+  setForm: vi.fn(),
+}));
+
 const router = createRouter({
   history: createWebHistory(),
   routes: [{ path: '/', component: { template: '<div>Home</div>' } }],
 });
 
 describe('Submission', () => {
+
   enableAutoUnmount(afterEach);
   afterEach(() => {
     vi.resetAllMocks();
@@ -67,7 +81,10 @@ describe('Submission', () => {
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
-          json: () => Promise.resolve({ verbs: ['form.read', 'open_form.read', 'submission.create', 'submission.read', 'submission.update'] }),
+          json: () => Promise.resolve({
+            id: 123,
+            verbs: ['form.read', 'open_form.read', 'submission.create', 'submission.read', 'submission.update']
+          }),
         })
         // get form
         .mockResolvedValueOnce({
@@ -97,9 +114,9 @@ describe('Submission', () => {
       mockRoute();
       const fetchMock = mockRequests();
       const component = await mountComponent();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
     it('should show dialog when form request 404s', async () => {
@@ -109,7 +126,7 @@ describe('Submission', () => {
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
-          json: () => Promise.resolve({ verbs: ['form.read', 'open_form.read'] }),
+          json: () => Promise.resolve({ id: 123, verbs: ['form.read', 'open_form.read'] }),
         })
         // get form
         .mockResolvedValueOnce({
@@ -213,12 +230,6 @@ describe('Submission', () => {
 
     it('should show dialog when form request 404s', async () => {
       const fetchMock = vi.fn()
-        // get project
-        .mockResolvedValueOnce({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve({ verbs: ['form.read', 'open_form.read'] }),
-        })
         // get form
         .mockResolvedValueOnce({
           ok: false,

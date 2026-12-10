@@ -11,6 +11,7 @@ import simpleSubmission from '../../../central/test/data/xml/simple/submission.x
 import imageUploaderSubmission from '../../../central/test/data/xml/image-uploader/submission.xml?raw';
 import { i18n } from '../../src/i18n.ts';
 import type { Form } from '../../src/utils/api.ts';
+import { MAP_PROVIDER } from '../../src/utils/injection-keys';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -49,7 +50,8 @@ describe('WebFormRenderer', () => {
     const component = mount(WebFormRenderer, {
       attachTo: document.body,
       global: {
-        plugins: [router, i18n, PrimeVue]
+        plugins: [router, i18n, PrimeVue],
+        provide: { [MAP_PROVIDER]: {} }
       },
       props: {
         xform,
@@ -68,7 +70,8 @@ describe('WebFormRenderer', () => {
     const component = mount(WebFormRenderer, {
       attachTo: document.body,
       global: {
-        plugins: [router, i18n, PrimeVue]
+        plugins: [router, i18n, PrimeVue],
+        provide: { [MAP_PROVIDER]: {} }
       },
       props: {
         xform,

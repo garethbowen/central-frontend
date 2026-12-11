@@ -16,6 +16,13 @@ vi.mock('../../src/utils/last-saved.ts', () => ({
   deleteLastSaved: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock('../../src/db/fs', () => ({
+  readFormXml: vi.fn(),
+  writeFormXml: vi.fn(),
+  readFormAttachment: vi.fn(),
+  writeFormAttachment: vi.fn(),
+}));
+
 describe('Sentry headers', () => {
   const formWithAttachmentXml = `<?xml version="1.0"?>
 <h:html xmlns="http://www.w3.org/2002/xforms" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:jr="http://openrosa.org/javarosa">
@@ -79,6 +86,7 @@ describe('Sentry headers', () => {
   afterAll(async () => {
     await getClient()?.close();
     fetchSpy.mockRestore();
+    vi.resetAllMocks();
   });
 
   it('should omit Sentry headers on real form attachment fetches', async () => {

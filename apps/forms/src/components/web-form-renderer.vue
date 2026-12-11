@@ -3,7 +3,7 @@
 import { computed, inject, onMounted, ref } from 'vue';
 import { OdkWebForm, POST_SUBMIT__NEW_INSTANCE } from '@getodk/web-forms';
 import { type InstanceSnapshot, type MonolithicInstancePayload } from '@getodk/xforms-engine';
-import { postPrimaryInstance, uploadAttachment, getFormAttachment, type Form } from '../utils/api';
+import { postPrimaryInstance, uploadAttachment, type Form } from '../utils/api';
 import Button from 'primevue/button';
 import { Translation } from 'vue-i18n'
 import Location from '../utils/location';
@@ -15,6 +15,7 @@ import { setLocale } from '../i18n';
 import { clearExpiredAutosaves, deleteAutosave, getAutosave, setAutosave, type AutosaveValue } from '../utils/autosave';
 import { MAP_PROVIDER } from '../utils/injection-keys';
 import Dialog, { type Status } from './dialog.vue';
+import { getFormAttachment } from '../db/form.ts';
 
 defineOptions({
   name: 'WebFormRenderer'

@@ -16,7 +16,7 @@ export const db = new Dexie('ODKWebForms') as Dexie & {
   form: EntityTable<Form>
 };
 
-
+// TODO i think i need a better api here. something that wraps the utils/api.ts and this so caching is transparent
 db.version(1).stores({
   clientConfig: '&id',
   project: '&id',

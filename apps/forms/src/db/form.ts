@@ -1,5 +1,12 @@
-import  { type Form, getFormByFormId as fetchByFormId, getFormByEnketoId as fetchByEnketoId, getFormXml as fetchFormXml } from '../utils/api';
-import { readFormXml, writeFormXml } from './fs';
+import  {
+  type Form,
+  getFormByFormId as fetchByFormId,
+  getFormByEnketoId as fetchByEnketoId,
+  getFormXml as fetchFormXml,
+  getFormAttachments as fetchFormAttachments,
+  getFormAttachment as fetchFormAttachment
+} from '../utils/api';
+import { readFormXml, writeFormXml, writeFormAttachment, readFormAttachment } from './fs';
 import { getFormById, getFormByEnketoId, setForm } from './index';
 
 export async function getById(projectId: number, xmlFormId: string, draft: boolean, st?: string | null): Promise<Form> {
@@ -11,6 +18,11 @@ export async function getById(projectId: number, xmlFormId: string, draft: boole
 
   const remote = await fetchByFormId(projectId, xmlFormId, draft, st);
   if (!draft) {
+    const attachments = await fetchFormAttachments(projectId, xmlFormId, draft, st);
+    await Promise.all(attachments.map(async attachment => {
+      const response = await fetchFormAttachment(remote, attachment.name, st);
+      return writeFormAttachment(projectId, xmlFormId, attachment.name, response);
+    }));
     await setForm(remote);
   }
   return remote;
@@ -37,4 +49,20 @@ export async function getFormXml(projectId: number, formId: string, draft: boole
   const xml = await fetchFormXml(projectId, formId, draft, st);
   await writeFormXml(projectId, formId, xml);
   return xml;
+};
+
+export async function getFormAttachment(form: Form, fileName: string, st?: string | null): Promise<Response> {
+  const local = await readFormAttachment(form.projectId, form.xmlFormId, fileName);
+  if (local) {
+    return new Response(local, {
+      status: 200,
+      headers: {
+        'Content-Type': local.type,
+        'Content-Length': local.size.toString(),
+      },
+    });
+  }
+  const remote = await fetchFormAttachment(form, fileName, st);
+  await writeFormAttachment(form.projectId, form.xmlFormId, fileName, remote);
+  return remote;
 };

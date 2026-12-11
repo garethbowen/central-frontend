@@ -11,6 +11,10 @@ export interface Form {
   once: boolean;
 }
 
+export interface Attachment {
+  name: string
+}
+
 export interface Project {
   id: number;
   verbs: string[];
@@ -94,6 +98,21 @@ export const getFormXml = async (projectId: number, formId: string, draft: boole
     throw new RequestError(result.message, result.code);
   }
   return await response.text();
+};
+
+export const getFormAttachments = async (projectId: number, xmlFormId: string, draft: boolean, st?: string | null): Promise<Attachment[]> => {
+  const draftPath = draft ? '/draft' : '';
+  const qs = queryString({ st });
+  const url = `/v1/projects/${projectId}/forms/${xmlFormId}${draftPath}/attachments${qs}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    const result = await response.json() as BackendStatusResponseBody;
+    throw new RequestError(result.message, result.code);
+  }
+  const attachments = await response.json() as BackendAttachmentResponseBody[];
+  return attachments
+    .filter(attachment => attachment.exists)
+    .map(attachment => ({ name: attachment.name }))
 };
 
 const getForm = async (url: string): Promise<Form> => {

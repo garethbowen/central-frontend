@@ -30,7 +30,19 @@ test.describe('Offline features', () => {
 
     // wait for sw to activate
     await page.evaluate(async () => {
+      console.log('evaluating');
+      console.log('isSecure', isSecure);
+
+      const regs = await navigator.serviceWorker.getRegistrations();
+      console.log(regs.map(r => ({
+        scope: r.scope,
+        installing: r.installing?.state,
+        waiting: r.waiting?.state,
+        active: r.active?.state,
+      })));
+
       const registration = await navigator.serviceWorker.ready;
+      console.log('registration', registration);
       return registration.active?.state === 'activated';
     });
 

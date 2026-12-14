@@ -198,6 +198,7 @@ const load = async () => {
     const formConfig = await fetchForm();
     if (!webFormsEnabled.value && offline.value) {
       // TODO: Update once Web Forms has support for offline
+      // TODO update before merging
       window.location.replace(`/-/x/${formConfig.enketoId}${queryString(route.query)}`);
       return;
     }

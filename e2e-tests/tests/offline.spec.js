@@ -27,11 +27,11 @@ test.describe('Offline features', () => {
 
     const isSecure = await page.evaluate(() => window.isSecureContext);
     expect(isSecure).toBeTruthy();
+    console.log('isSecure', isSecure);
 
     // wait for sw to activate
     await page.evaluate(async () => {
       console.log('evaluating');
-      console.log('isSecure', isSecure);
 
       const regs = await navigator.serviceWorker.getRegistrations();
       console.log(regs.map(r => ({

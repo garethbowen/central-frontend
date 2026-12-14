@@ -11,7 +11,7 @@ let formWithAttachment;
 test.use({ projectId });
 test.beforeAll(async ({ backendClient }) => {
   simpleForm = await backendClient.createForm();
-  formWithAttachment = await backendClient.createAttachmentForm();
+  formWithAttachment = await backendClient.createFormWithBinaryInput();
 });
 
 const assertCsv = (text, column, expected) => {

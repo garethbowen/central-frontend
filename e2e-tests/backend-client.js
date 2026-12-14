@@ -9,11 +9,15 @@ const user = process.env.ODK_USER;
 const password = process.env.ODK_PASSWORD;
 const credentials = Buffer.from(`${user}:${password}`, 'utf-8').toString('base64');
 const __dirname = import.meta.dirname;
+
 export const FORM_TEMPLATES = {
   'simple': path.join(__dirname, './data/form.template.xml'),
-  'attachment': path.join(__dirname, './data/form-with-attachment.template.xml'),
+  'binaryInput': path.join(__dirname, './data/form-with-binary-input.template.xml'),
   'lastsaved': path.join(__dirname, './data/form-with-last-saved.template.xml'),
+  'externalSecondayInstance': path.join(__dirname, './data/form-with-external-secondary-instance.template.xml'),
 };
+
+const FORM_ATTACHMENT = path.join(__dirname, './data/external-data.csv');
 
 export default class BackendClient {
   #request;
@@ -39,12 +43,12 @@ export default class BackendClient {
     return this.#request;
   }
 
-  createForm = async (templateFile) => {
+  createForm = async (templateFile, publish=true) => {
     const template = templateFile || FORM_TEMPLATES.simple;
     const formTemplate = fs.readFileSync(template, 'utf8');
     const request = await this.#getRequest();
-
-    const response = await request.post(`/v1/projects/${this.#projectId}/forms?publish=true`, {
+    const queryParam = publish ? '?publish=true' : '';
+    const response = await request.post(`/v1/projects/${this.#projectId}/forms${queryParam}`, {
       headers: {
         'content-type': 'application/xml',
       },
@@ -55,8 +59,39 @@ export default class BackendClient {
     return response.json();
   };
 
-  createAttachmentForm = async () => {
-    return this.createForm(FORM_TEMPLATES.attachment);
+  uploadAttachment = async (xmlFormId, attachmentFile) => {
+    const filename = 'external-data.csv';
+    const mime = 'text/csv';
+    const attachment = fs.readFileSync(attachmentFile, 'utf8');
+    const request = await this.#getRequest();
+    const response = await request.post(`/v1/projects/${this.#projectId}/forms/${xmlFormId}/draft/attachments/${filename}`, {
+      headers: {
+        'content-type': mime,
+      },
+      data: attachment
+    });
+    expect(response).toBeOK();
+  };
+
+  publishForm = async (xmlFormId) => {
+    const request = await this.#getRequest();
+    const response = await request.post(`/v1/projects/${this.#projectId}/forms/${xmlFormId}/draft/publish`);
+    expect(response).toBeOK();
+  };
+
+  uploadFormWithAttachment = async (templateFile, attachmentFile) => {
+    const form = await this.createForm(templateFile, false);
+    await this.uploadAttachment(form.xmlFormId, attachmentFile);
+    await this.publishForm(form.xmlFormId);
+    return form;
+  };
+
+  createFormWithBinaryInput = async () => {
+    return this.createForm(FORM_TEMPLATES.binaryInput);
+  };
+
+  createFormWithExternalSecondaryInstance = async () => {
+    return this.uploadFormWithAttachment(FORM_TEMPLATES.externalSecondayInstance, FORM_ATTACHMENT);
   };
 
   createSubmission = async (xmlFormId) => {

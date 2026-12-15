@@ -84,23 +84,23 @@ test.describe('Offline features', () => {
     console.log('isSecure', isSecure);
 
 
-    // const swText = await (await page.request.get('http://localhost:80/sw.js')).text();
+    const swText = await (await page.request.get('http://localhost:80/sw.js')).text();
 
     // Extract all "url": "..." entries from Workbox's precacheAndRoute([...])
-    // const urls = [...swText.matchAll(/url:\s*["']([^"']+)["']/g)].map(m => m[1]);
-    // console.log(`Found ${urls.length} precached URLs`);
+    const urls = [...swText.matchAll(/url:\s*["']([^"']+)["']/g)].map(m => m[1]);
+    console.log(`Found ${urls.length} precached URLs`);
 
-    // for (const u of urls) {
-    //   const fullUrl = new URL(u, 'http://localhost:80').href;
-    //   const res = await page.request.get(fullUrl, { maxRedirects: 0 });
-    //   if (res.status() !== 200) {
-    //     console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
-    //   }
-    //   const vary = res.headers()['vary'];
-    //   if (vary && vary.includes('*')) {
-    //     console.error(`VARY * FOUND ON: ${u} -> Vary: ${vary}`);
-    //   }
-    // }
+    for (const u of urls) {
+      const fullUrl = new URL(u, 'http://localhost:80').href;
+      const res = await page.request.get(fullUrl, { maxRedirects: 0 });
+      if (res.status() !== 200) {
+        console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
+      }
+      const vary = res.headers()['vary'];
+      if (vary && vary.includes('*')) {
+        console.error(`VARY * FOUND ON: ${u} -> Vary: ${vary}`);
+      }
+    }
 
     // wait for sw to activate
     await page.evaluate(async () => {

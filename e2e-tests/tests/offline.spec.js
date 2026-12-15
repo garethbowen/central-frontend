@@ -95,6 +95,10 @@ test.describe('Offline features', () => {
       if (res.status() !== 200) {
         console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
       }
+      const vary = res.headers()['vary'];
+      if (vary && vary.includes('*')) {
+        console.error(`VARY * FOUND ON: ${u} -> Vary: ${vary}`);
+      }
     }
 
     // wait for sw to activate

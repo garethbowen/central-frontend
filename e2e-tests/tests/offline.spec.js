@@ -29,6 +29,9 @@ test.describe('Offline features', () => {
     expect(isSecure).toBeTruthy();
     console.log('isSecure', isSecure);
 
+    const swResponse = await page.request.get('http://localhost/sw.js');
+    console.log('SW HTTP Status:', swResponse.status(), swResponse.headers()['content-type']);
+
     // wait for sw to activate
     await page.evaluate(async () => {
       console.log('evaluating');

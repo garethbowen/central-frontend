@@ -75,6 +75,20 @@ test.describe('Offline features', () => {
     expect(isSecure).toBeTruthy();
     console.log('isSecure', isSecure);
 
+    const swText = await (await page.request.get('http://localhost:80/sw.js')).text();
+
+    // Extract all "url": "..." entries from Workbox's precacheAndRoute([...])
+    const urls = [...swText.matchAll(/url:\s*["']([^"']+)["']/g)].map(m => m[1]);
+    console.log(`Found ${urls.length} precached URLs`);
+
+    for (const u of urls) {
+      const fullUrl = new URL(u, 'http://localhost:80').href;
+      const res = await page.request.get(fullUrl);
+      if (res.status() !== 200) {
+        console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
+      }
+    }
+
     // wait for sw to activate
     await page.evaluate(async () => {
       console.log('evaluating');

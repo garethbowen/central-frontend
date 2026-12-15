@@ -83,6 +83,7 @@ test.describe('Offline features', () => {
     expect(isSecure).toBeTruthy();
     console.log('isSecure', isSecure);
 
+
     // const swText = await (await page.request.get('http://localhost:80/sw.js')).text();
 
     // Extract all "url": "..." entries from Workbox's precacheAndRoute([...])
@@ -117,6 +118,27 @@ test.describe('Offline features', () => {
       console.log('registration', registration.active?.state);
       return registration.active?.state === 'activated';
     });
+
+
+    const cachedHtmlHeaders = await page.evaluate(async () => {
+      const keys = await caches.keys();
+      for (const key of keys) {
+        const cache = await caches.open(key);
+        const requests = await cache.keys();
+        for (const req of requests) {
+          if (req.url.endsWith('.html') || req.url.includes('index.html')) {
+            const res = await cache.match(req);
+            return {
+              cacheName: key,
+              url: req.url,
+              csp: res?.headers.get('content-security-policy'),
+            };
+          }
+        }
+      }
+      return 'No HTML found in cache';
+    });
+    console.log('CACHED HTML:', cachedHtmlHeaders);
 
     // go offline
     await context.setOffline(true);

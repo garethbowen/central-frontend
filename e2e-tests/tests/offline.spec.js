@@ -20,6 +20,12 @@ test.afterAll(async () => {
 
 test.describe('Offline features', () => {
   test.only('loads form', async ({ page, context }) => {
+    
+    context.on('serviceworker', worker => {
+      console.log('SW Worker attached:', worker.url());
+      worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
+      worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
+    });
     await login(page);
 
     await page.addInitScript(() => {

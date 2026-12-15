@@ -26,6 +26,16 @@ test.describe('Offline features', () => {
       worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
       worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
     });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Target.setAutoAttach', {
+      autoAttach: true,
+      waitForDebuggerOnStart: false,
+      flatten: true,
+    });
+    cdp.on('Runtime.exceptionThrown', params => {
+      console.error('[CDP EXCEPTION]:', JSON.stringify(params.exceptionDetails, null, 2));
+    });
+
     await login(page);
 
     await page.addInitScript(() => {

@@ -28,21 +28,6 @@ test.describe('Offline features', () => {
     });
     await login(page);
 
-    await page.addInitScript(() => {
-      const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
-      navigator.serviceWorker.register = async (...args) => {
-        console.log('SW REGISTER CALLED:', JSON.stringify(args));
-        try {
-          const reg = await origRegister(...args);
-          console.log('SW REGISTER SUCCESS:', reg.scope);
-          return reg;
-        } catch (err) {
-          console.error('SW REGISTER FAILED:', err.name, err.message);
-          throw err;
-        }
-      };
-    });
-
     page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
     page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
     page.on('response', response => {
@@ -58,9 +43,6 @@ test.describe('Offline features', () => {
     const isSecure = await page.evaluate(() => window.isSecureContext);
     expect(isSecure).toBeTruthy();
     console.log('isSecure', isSecure);
-
-    const swResponse = await page.request.get('http://localhost/sw.js');
-    console.log('SW HTTP Status:', swResponse.status(), swResponse.headers()['content-type']);
 
     // wait for sw to activate
     await page.evaluate(async () => {

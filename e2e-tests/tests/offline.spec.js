@@ -39,6 +39,11 @@ test.describe('Offline features', () => {
 
     page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
     page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
+    page.on('response', response => {
+      if (response.status() === 404) {
+        console.error('404 URL:', response.url());
+      }
+    });
 
     await page.goto(`${appUrl}/projects/${projectId}/forms/${form.xmlFormId}/submissions/new`);
 

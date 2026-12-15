@@ -114,7 +114,7 @@ test.describe('Offline features', () => {
       })), null, 2));
 
       const registration = await navigator.serviceWorker.ready;
-      console.log('registration', registration);
+      console.log('registration', registration.active?.state);
       return registration.active?.state === 'activated';
     });
 

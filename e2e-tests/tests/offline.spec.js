@@ -35,6 +35,12 @@ test.describe('Offline features', () => {
         try {
           const reg = await origRegister(...args);
           console.log('SW REGISTER SUCCESS:', reg.scope);
+          const worker = reg.installing || reg.waiting || reg.active;
+          console.log('Initial SW state:', worker?.state);
+  
+          worker?.addEventListener('statechange', () => {
+            console.log('SW state changed to:', worker.state);
+          });
           return reg;
         } catch (err) {
           console.error('SW REGISTER FAILED:', err.name, err.message);

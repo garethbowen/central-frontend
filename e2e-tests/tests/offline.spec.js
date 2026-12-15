@@ -19,8 +19,27 @@ test.afterAll(async () => {
 });
 
 test.describe('Offline features', () => {
-  test('loads form', async ({ page, context }) => {
+  test.only('loads form', async ({ page, context }) => {
     await login(page);
+
+    await page.addInitScript(() => {
+      const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      navigator.serviceWorker.register = async (...args) => {
+        console.log('SW REGISTER CALLED:', JSON.stringify(args));
+        try {
+          const reg = await origRegister(...args);
+          console.log('SW REGISTER SUCCESS:', reg.scope);
+          return reg;
+        } catch (err) {
+          console.error('SW REGISTER FAILED:', err.name, err.message);
+          throw err;
+        }
+      };
+    });
+
+    page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
+    page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
+
     await page.goto(`${appUrl}/projects/${projectId}/forms/${form.xmlFormId}/submissions/new`);
 
     await expect(page.getByRole('heading', { name: form.name })).toBeVisible();

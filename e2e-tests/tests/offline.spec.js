@@ -19,6 +19,9 @@ test.afterAll(async () => {
 });
 
 test.describe('Offline features', () => {
+
+  // TODO test public forms cache too
+
   test.only('loads form', async ({ page, context }) => {
     
     context.on('serviceworker', worker => {
@@ -27,13 +30,18 @@ test.describe('Offline features', () => {
       worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
     });
     const cdp = await context.newCDPSession(page);
-    await cdp.send('Target.setAutoAttach', {
-      autoAttach: true,
-      waitForDebuggerOnStart: false,
-      flatten: true,
-    });
-    cdp.on('Runtime.exceptionThrown', params => {
-      console.error('[CDP EXCEPTION]:', JSON.stringify(params.exceptionDetails, null, 2));
+    // await cdp.send('Target.setAutoAttach', {
+    //   autoAttach: true,
+    //   waitForDebuggerOnStart: false,
+    //   flatten: true,
+    // });
+
+    // cdp.on('Runtime.exceptionThrown', params => {
+    //   console.error('[CDP EXCEPTION]:', JSON.stringify(params.exceptionDetails, null, 2));
+    // });
+    await cdp.send('ServiceWorker.enable');
+    cdp.on('ServiceWorker.workerErrorReported', ({ errorMessage }) => {
+      console.error('[SW INTERNAL ERROR]:', JSON.stringify(errorMessage, null, 2));
     });
 
     await login(page);
@@ -83,7 +91,7 @@ test.describe('Offline features', () => {
 
     for (const u of urls) {
       const fullUrl = new URL(u, 'http://localhost:80').href;
-      const res = await page.request.get(fullUrl);
+      const res = await page.request.get(fullUrl, { maxRedirects: 0 });
       if (res.status() !== 200) {
         console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
       }

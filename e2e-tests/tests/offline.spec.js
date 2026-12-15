@@ -24,12 +24,12 @@ test.describe('Offline features', () => {
 
   test.only('loads form', async ({ page, context }) => {
     
-    context.on('serviceworker', worker => {
-      console.log('SW Worker attached:', worker.url());
-      worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
-      worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
-    });
-    const cdp = await context.newCDPSession(page);
+    // context.on('serviceworker', worker => {
+    //   console.log('SW Worker attached:', worker.url());
+    //   worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
+    //   worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
+    // });
+    // const cdp = await context.newCDPSession(page);
     // await cdp.send('Target.setAutoAttach', {
     //   autoAttach: true,
     //   waitForDebuggerOnStart: false,
@@ -39,41 +39,41 @@ test.describe('Offline features', () => {
     // cdp.on('Runtime.exceptionThrown', params => {
     //   console.error('[CDP EXCEPTION]:', JSON.stringify(params.exceptionDetails, null, 2));
     // });
-    await cdp.send('ServiceWorker.enable');
-    cdp.on('ServiceWorker.workerErrorReported', ({ errorMessage }) => {
-      console.error('[SW INTERNAL ERROR]:', JSON.stringify(errorMessage, null, 2));
-    });
+    // await cdp.send('ServiceWorker.enable');
+    // cdp.on('ServiceWorker.workerErrorReported', ({ errorMessage }) => {
+    //   console.error('[SW INTERNAL ERROR]:', JSON.stringify(errorMessage, null, 2));
+    // });
 
     await login(page);
 
-    await page.addInitScript(() => {
-      const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
-      navigator.serviceWorker.register = async (...args) => {
-        console.log('SW REGISTER CALLED:', JSON.stringify(args));
-        try {
-          const reg = await origRegister(...args);
-          console.log('SW REGISTER SUCCESS:', reg.scope);
-          const worker = reg.installing || reg.waiting || reg.active;
-          console.log('Initial SW state:', worker?.state);
+    // await page.addInitScript(() => {
+    //   const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+    //   navigator.serviceWorker.register = async (...args) => {
+    //     console.log('SW REGISTER CALLED:', JSON.stringify(args));
+    //     try {
+    //       const reg = await origRegister(...args);
+    //       console.log('SW REGISTER SUCCESS:', reg.scope);
+    //       const worker = reg.installing || reg.waiting || reg.active;
+    //       console.log('Initial SW state:', worker?.state);
   
-          worker?.addEventListener('statechange', () => {
-            console.log('SW state changed to:', worker.state);
-          });
-          return reg;
-        } catch (err) {
-          console.error('SW REGISTER FAILED:', err.name, err.message);
-          throw err;
-        }
-      };
-    });
+    //       worker?.addEventListener('statechange', () => {
+    //         console.log('SW state changed to:', worker.state);
+    //       });
+    //       return reg;
+    //     } catch (err) {
+    //       console.error('SW REGISTER FAILED:', err.name, err.message);
+    //       throw err;
+    //     }
+    //   };
+    // });
 
-    page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
-    page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
-    page.on('response', response => {
-      if (response.status() === 404) {
-        console.error('404 URL:', response.url());
-      }
-    });
+    // page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
+    // page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
+    // page.on('response', response => {
+    //   if (response.status() === 404) {
+    //     console.error('404 URL:', response.url());
+    //   }
+    // });
 
     await page.goto(`${appUrl}/projects/${projectId}/forms/${form.xmlFormId}/submissions/new`);
 
@@ -83,35 +83,35 @@ test.describe('Offline features', () => {
     expect(isSecure).toBeTruthy();
     console.log('isSecure', isSecure);
 
-    const swText = await (await page.request.get('http://localhost:80/sw.js')).text();
+    // const swText = await (await page.request.get('http://localhost:80/sw.js')).text();
 
     // Extract all "url": "..." entries from Workbox's precacheAndRoute([...])
-    const urls = [...swText.matchAll(/url:\s*["']([^"']+)["']/g)].map(m => m[1]);
-    console.log(`Found ${urls.length} precached URLs`);
+    // const urls = [...swText.matchAll(/url:\s*["']([^"']+)["']/g)].map(m => m[1]);
+    // console.log(`Found ${urls.length} precached URLs`);
 
-    for (const u of urls) {
-      const fullUrl = new URL(u, 'http://localhost:80').href;
-      const res = await page.request.get(fullUrl, { maxRedirects: 0 });
-      if (res.status() !== 200) {
-        console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
-      }
-      const vary = res.headers()['vary'];
-      if (vary && vary.includes('*')) {
-        console.error(`VARY * FOUND ON: ${u} -> Vary: ${vary}`);
-      }
-    }
+    // for (const u of urls) {
+    //   const fullUrl = new URL(u, 'http://localhost:80').href;
+    //   const res = await page.request.get(fullUrl, { maxRedirects: 0 });
+    //   if (res.status() !== 200) {
+    //     console.error(`PRECACHE FAILED [${res.status()}]: ${fullUrl}`);
+    //   }
+    //   const vary = res.headers()['vary'];
+    //   if (vary && vary.includes('*')) {
+    //     console.error(`VARY * FOUND ON: ${u} -> Vary: ${vary}`);
+    //   }
+    // }
 
     // wait for sw to activate
     await page.evaluate(async () => {
       console.log('evaluating');
 
       const regs = await navigator.serviceWorker.getRegistrations();
-      console.log(regs.map(r => ({
+      console.log(JSON.stringify(regs.map(r => ({
         scope: r.scope,
         installing: r.installing?.state,
         waiting: r.waiting?.state,
         active: r.active?.state,
-      })));
+      })), null, 2));
 
       const registration = await navigator.serviceWorker.ready;
       console.log('registration', registration);

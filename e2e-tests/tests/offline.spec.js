@@ -24,25 +24,25 @@ test.describe('Offline features', () => {
 
   test.only('loads form', async ({ page, context }) => {
     
-    // context.on('serviceworker', worker => {
-    //   console.log('SW Worker attached:', worker.url());
-    //   worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
-    //   worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
-    // });
-    // const cdp = await context.newCDPSession(page);
-    // await cdp.send('Target.setAutoAttach', {
-    //   autoAttach: true,
-    //   waitForDebuggerOnStart: false,
-    //   flatten: true,
-    // });
+    context.on('serviceworker', worker => {
+      console.log('SW Worker attached:', worker.url());
+      worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
+      worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
+    });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Target.setAutoAttach', {
+      autoAttach: true,
+      waitForDebuggerOnStart: false,
+      flatten: true,
+    });
 
     // cdp.on('Runtime.exceptionThrown', params => {
     //   console.error('[CDP EXCEPTION]:', JSON.stringify(params.exceptionDetails, null, 2));
     // });
-    // await cdp.send('ServiceWorker.enable');
-    // cdp.on('ServiceWorker.workerErrorReported', ({ errorMessage }) => {
-    //   console.error('[SW INTERNAL ERROR]:', JSON.stringify(errorMessage, null, 2));
-    // });
+    await cdp.send('ServiceWorker.enable');
+    cdp.on('ServiceWorker.workerErrorReported', ({ errorMessage }) => {
+      console.error('[SW INTERNAL ERROR]:', JSON.stringify(errorMessage, null, 2));
+    });
 
     await login(page);
 
@@ -67,13 +67,13 @@ test.describe('Offline features', () => {
     //   };
     // });
 
-    // page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
-    // page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
-    // page.on('response', response => {
-    //   if (response.status() === 404) {
-    //     console.error('404 URL:', response.url());
-    //   }
-    // });
+    page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
+    page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
+    page.on('response', response => {
+      if (response.status() === 404) {
+        console.error('404 URL:', response.url());
+      }
+    });
 
     await page.goto(`${appUrl}/projects/${projectId}/forms/${form.xmlFormId}/submissions/new`);
 
@@ -120,25 +120,25 @@ test.describe('Offline features', () => {
     });
 
 
-    const cachedHtmlHeaders = await page.evaluate(async () => {
-      const keys = await caches.keys();
-      for (const key of keys) {
-        const cache = await caches.open(key);
-        const requests = await cache.keys();
-        for (const req of requests) {
-          if (req.url.endsWith('.html') || req.url.includes('index.html')) {
-            const res = await cache.match(req);
-            return {
-              cacheName: key,
-              url: req.url,
-              csp: res?.headers.get('content-security-policy'),
-            };
-          }
-        }
-      }
-      return 'No HTML found in cache';
-    });
-    console.log('CACHED HTML:', cachedHtmlHeaders);
+    // const cachedHtmlHeaders = await page.evaluate(async () => {
+    //   const keys = await caches.keys();
+    //   for (const key of keys) {
+    //     const cache = await caches.open(key);
+    //     const requests = await cache.keys();
+    //     for (const req of requests) {
+    //       if (req.url.endsWith('.html') || req.url.includes('index.html')) {
+    //         const res = await cache.match(req);
+    //         return {
+    //           cacheName: key,
+    //           url: req.url,
+    //           csp: res?.headers.get('content-security-policy'),
+    //         };
+    //       }
+    //     }
+    //   }
+    //   return 'No HTML found in cache';
+    // });
+    // console.log('CACHED HTML:', cachedHtmlHeaders);
 
     // go offline
     await context.setOffline(true);

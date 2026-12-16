@@ -45,23 +45,23 @@ export default defineConfig({
       name: 'cleanup',
       testMatch: 'global.teardown.js',
     },
-    // {
-    //   name: 'chromium',
-    //   use: { ...devices['Desktop Chrome'] },
-    //   dependencies: ['setup'],
-    // },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['setup'],
+    },
 
     {
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
-        launchOptions: {
-          firefoxUserPrefs: {
-            'dom.serviceWorkers.enabled': true,
-            'dom.serviceWorkers.testing.enabled': true,
-            'browser.privatebrowsing.autostart': false,
-          },
-        },
+        // launchOptions: {
+        //   firefoxUserPrefs: {
+        //     'dom.serviceWorkers.enabled': true,
+        //     'dom.serviceWorkers.testing.enabled': true,
+        //     'browser.privatebrowsing.autostart': false,
+        //   },
+        // },
        },
       dependencies: ['setup'],
     }

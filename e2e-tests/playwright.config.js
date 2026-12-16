@@ -53,7 +53,16 @@ export default defineConfig({
 
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: {
+            'dom.serviceWorkers.enabled': true,
+            'dom.serviceWorkers.testing.enabled': true,
+            'browser.privatebrowsing.autostart': false,
+          },
+        },
+       },
       dependencies: ['setup'],
     }
   ]

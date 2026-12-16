@@ -57,6 +57,13 @@ test.describe('Offline features', () => {
     console.log('Firefox Storage Estimate:', JSON.stringify(storageStatus));
 
     await page.addInitScript(() => {
+      console.log('Context check:', {
+        href: window.location.href,
+        isTop: window === window.top,
+        visibility: document.visibilityState,
+        readyState: document.readyState,
+      });
+
       const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
       navigator.serviceWorker.register = async (...args) => {
         console.log('SW REGISTER CALLED:', JSON.stringify(args));

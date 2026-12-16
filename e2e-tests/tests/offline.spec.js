@@ -46,6 +46,16 @@ test.describe('Offline features', () => {
 
     await login(page);
 
+    const storageStatus = await page.evaluate(async () => {
+      try {
+        const est = await navigator.storage.estimate();
+        return { ok: true, quota: est.quota };
+      } catch (e) {
+        return { ok: false, name: e.name, message: e.message };
+      }
+    });
+    console.log('Firefox Storage Estimate:', JSON.stringify(storageStatus));
+
     await page.addInitScript(() => {
       const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
       navigator.serviceWorker.register = async (...args) => {

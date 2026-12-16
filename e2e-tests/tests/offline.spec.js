@@ -23,6 +23,8 @@ test.describe('Offline features', () => {
   // TODO test public forms cache too
 
   test.only('loads form', async ({ page, context }) => {
+
+
     
     context.on('serviceworker', worker => {
       console.log('SW Worker attached:', worker.url());
@@ -45,6 +47,21 @@ test.describe('Offline features', () => {
     // });
 
     await login(page);
+
+    const swDiag = await page.evaluate(async () => {
+      const res = await fetch('/sw.js');
+      return {
+        swSupported: 'serviceWorker' in navigator,
+        controller: navigator.serviceWorker?.controller,
+        existingRegs: (await navigator.serviceWorker?.getRegistrations())?.length,
+        swStatus: res.status,
+        swRedirected: res.redirected,
+        swUrl: res.url,
+        swContentType: res.headers.get('content-type'),
+        swServiceWorkerAllowed: res.headers.get('service-worker-allowed'),
+      };
+    });
+    console.log('SW Diagnostics:', swDiag);
 
     const storageStatus = await page.evaluate(async () => {
       try {

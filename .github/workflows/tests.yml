@@ -80,6 +80,8 @@ jobs:
 
   e2e-tests:
     name: 'Test apps e2e'
+    env:
+      HOME: /tmp
  #   needs:
  #   - test-central-app
  #   - test-forms-app

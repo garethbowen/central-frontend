@@ -24,11 +24,11 @@ test.describe('Offline features', () => {
 
   test.only('loads form', async ({ page, context }) => {
     
-    // context.on('serviceworker', worker => {
-    //   console.log('SW Worker attached:', worker.url());
-    //   worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
-    //   worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
-    // });
+    context.on('serviceworker', worker => {
+      console.log('SW Worker attached:', worker.url());
+      worker.on('console', msg => console.log(`[SW ${msg.type()}]:`, msg.text()));
+      worker.on('pageerror', err => console.error('[SW UNCAUGHT ERROR]:', err));
+    });
     // const cdp = await context.newCDPSession(page);
     // await cdp.send('Target.setAutoAttach', {
     //   autoAttach: true,
@@ -46,42 +46,42 @@ test.describe('Offline features', () => {
 
     await login(page);
 
-    // await page.addInitScript(() => {
-    //   const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
-    //   navigator.serviceWorker.register = async (...args) => {
-    //     console.log('SW REGISTER CALLED:', JSON.stringify(args));
-    //     try {
-    //       const reg = await origRegister(...args);
-    //       console.log('SW REGISTER SUCCESS:', reg.scope);
-    //       const worker = reg.installing || reg.waiting || reg.active;
-    //       console.log('Initial SW state:', worker?.state);
+    await page.addInitScript(() => {
+      const origRegister = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+      navigator.serviceWorker.register = async (...args) => {
+        console.log('SW REGISTER CALLED:', JSON.stringify(args));
+        try {
+          const reg = await origRegister(...args);
+          console.log('SW REGISTER SUCCESS:', reg.scope);
+          const worker = reg.installing || reg.waiting || reg.active;
+          console.log('Initial SW state:', worker?.state);
   
-    //       worker?.addEventListener('statechange', () => {
-    //         console.log('SW state changed to:', worker.state);
-    //       });
-    //       return reg;
-    //     } catch (err) {
-    //       console.error('SW REGISTER FAILED:', err.name, err.message);
-    //       throw err;
-    //     }
-    //   };
-    // });
+          worker?.addEventListener('statechange', () => {
+            console.log('SW state changed to:', worker.state);
+          });
+          return reg;
+        } catch (err) {
+          console.error('SW REGISTER FAILED:', err.name, err.message);
+          throw err;
+        }
+      };
+    });
 
-    // page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
-    // page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
-    // page.on('response', response => {
-    //   if (response.status() === 404) {
-    //     console.error('404 URL:', response.url());
-    //   }
-    // });
+    page.on('console', msg => console.log(`[Browser ${msg.type()}]:`, msg.text()));
+    page.on('pageerror', err => console.error('[Uncaught Page Error]:', err));
+    page.on('response', response => {
+      if (response.status() === 404) {
+        console.error('404 URL:', response.url());
+      }
+    });
 
     await page.goto(`${appUrl}/projects/${projectId}/forms/${form.xmlFormId}/submissions/new`);
 
     await expect(page.getByRole('heading', { name: form.name })).toBeVisible();
 
-    // const isSecure = await page.evaluate(() => window.isSecureContext);
-    // expect(isSecure).toBeTruthy();
-    // console.log('isSecure', isSecure);
+    const isSecure = await page.evaluate(() => window.isSecureContext);
+    expect(isSecure).toBeTruthy();
+    console.log('isSecure', isSecure);
 
 
     // const swText = await (await page.request.get('http://localhost:80/sw.js')).text();

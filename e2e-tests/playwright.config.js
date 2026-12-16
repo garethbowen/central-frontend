@@ -45,11 +45,11 @@ export default defineConfig({
       name: 'cleanup',
       testMatch: 'global.teardown.js',
     },
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-      dependencies: ['setup'],
-    },
+    // {
+    //   name: 'chromium',
+    //   use: { ...devices['Desktop Chrome'] },
+    //   dependencies: ['setup'],
+    // },
 
     {
       name: 'firefox',

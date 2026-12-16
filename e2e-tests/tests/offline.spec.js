@@ -48,20 +48,16 @@ test.describe('Offline features', () => {
 
     await login(page);
 
-    const swDiag = await page.evaluate(async () => {
-      const res = await fetch('/sw.js');
+    const swHeaders = await page.evaluate(async () => {
+      const res = await fetch('/sw.js', { headers: { 'Service-Worker': 'script' } });
       return {
-        swSupported: 'serviceWorker' in navigator,
-        controller: navigator.serviceWorker?.controller,
-        existingRegs: (await navigator.serviceWorker?.getRegistrations())?.length,
-        swStatus: res.status,
-        swRedirected: res.redirected,
-        swUrl: res.url,
-        swContentType: res.headers.get('content-type'),
-        swServiceWorkerAllowed: res.headers.get('service-worker-allowed'),
+        status: res.status,
+        redirected: res.redirected,
+        url: res.url,
+        headers: Object.fromEntries(res.headers.entries()),
       };
     });
-    console.log('SW Diagnostics:', swDiag);
+    console.log('SW Script Headers:', swHeaders);
 
     const storageStatus = await page.evaluate(async () => {
       try {

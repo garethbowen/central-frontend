@@ -80,11 +80,9 @@ jobs:
 
   e2e-tests:
     name: 'Test apps e2e'
-    env:
-      HOME: /tmp
- #   needs:
- #   - test-central-app
- #   - test-forms-app
+    needs:
+    - test-central-app
+    - test-forms-app
     timeout-minutes: 20
     runs-on: ubuntu-26.04
     steps:
@@ -137,15 +135,14 @@ jobs:
       working-directory: central
       run: docker compose logs || true
 
-  #wf-tests:
-#    name: 'Test web-forms packages'
-#    needs:
-#    - check-and-build
-#    uses: $/.github/workflows/wf-ci.yml
-#
-  #wf-e2e-tests:
-#    name: 'Test web-forms e2e'
-#    needs:
-#    - wf-tests
-#    uses: $/.github/workflows/wf-ci-e2e.yml
-#
+  wf-tests:
+    name: 'Test web-forms packages'
+    needs:
+    - check-and-build
+    uses: $/.github/workflows/wf-ci.yml
+
+  wf-e2e-tests:
+    name: 'Test web-forms e2e'
+    needs:
+    - wf-tests
+    uses: $/.github/workflows/wf-ci-e2e.yml

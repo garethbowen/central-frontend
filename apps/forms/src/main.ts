@@ -15,6 +15,8 @@ import { registerSW } from 'virtual:pwa-register';
 
 import './assets/style.scss';
 
+registerSW({ immediate: true });
+
 const resolveMapProvider = (googleMapsKey: string | undefined): MapProvider => {
   return googleMapsKey ? { name: 'google', apiKey: googleMapsKey } : DEFAULT_MAP_PROVIDER;
 };

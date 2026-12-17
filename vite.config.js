@@ -80,7 +80,6 @@ const getFormsPwaPlugin = () => {
   return VitePWA({
     injectRegister: false,
     registerType: 'autoUpdate',
-    // TODO not sure if i need a unique manifest or just use the cf one?
     manifest: {
       name: 'ODK Web Forms',
       short_name: 'ODK Forms',

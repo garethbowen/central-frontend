@@ -1,5 +1,3 @@
-// TODO consider web worker
-
 const FORM_XML_DIR = 'formxml';
 const FORM_ATTACHMENT_DIR = 'formattachment';
 

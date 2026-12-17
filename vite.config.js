@@ -78,16 +78,46 @@ const devAppRouter = () => ({
 
 const getFormsPwaPlugin = () => {
   return VitePWA({
+    injectRegister: false,
     registerType: 'autoUpdate',
     manifest: {
       name: 'ODK Web Forms',
       short_name: 'ODK Forms',
+      description: 'ODK Web Forms',
       start_url: '/',
       scope: '/',
       display: 'standalone',
+      theme_color: '#0a80a3',
+      background_color: '#f1f5f9',
+      icons: [
+        {
+          src: 'android-chrome-192x192.png',
+          sizes: '192x192',
+          type: 'image/png'
+        },
+        {
+          src: 'android-chrome-512x512.png',
+          sizes: '512x512',
+          type: 'image/png'
+        }
+      ],
     },
     workbox: {
-      globPatterns: ['**/*.{js,css,html,woff,woff2,ico,png,svg,wasm}'],
+      globPatterns: [
+        '**/*/forms/*.{js,css,html,woff,woff2,ico,png,svg,wasm}',
+        '../public/wf-init-check.js'
+      ],
+      manifestTransforms: [
+        async (manifestEntries) => {
+          const manifest = manifestEntries.map((entry) => {
+            if (entry.url === '../public/wf-init-check.js') {
+              entry.url = '/wf-init-check.js';
+            }
+            return entry;
+          });
+          return { manifest };
+        },
+      ],
       navigateFallback: '/apps/forms/index.html',
       navigateFallbackAllowlist: [WF_PUBLIC_FORM_REGEX, WF_REST_REGEX]
     }

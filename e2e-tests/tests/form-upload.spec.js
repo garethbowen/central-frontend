@@ -18,7 +18,7 @@ test.describe('Form Upload', () => {
   test('shows error when file is modified before clicking upload anyway', async ({ allowedLogs, backendClient, page }) => {
     allowedLogs.push((consoleMsg, normalisedMsg) => {
       return normalisedMsg === 'Failed to load resource: the server responded with a status of 400 (Bad Request)' &&
-             consoleMsg.location().url === `http://central-test.localhost/v1/projects/${projectId}/forms`;
+             consoleMsg.location().url.endsWith(`/v1/projects/${projectId}/forms`);
     });
 
     // Delete the form to put it in trash

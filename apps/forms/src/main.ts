@@ -36,15 +36,7 @@ const resolveMapProvider = (googleMapsKey: string | undefined): MapProvider => {
 
 const clientConfig = await fetchClientConfig();
 
-registerSW({
-  onRegisterError(error) {
-    if (error instanceof Error && (error.name === 'InvalidStateError' || error.name === 'AbortError')) {
-      return;
-    }
-    // eslint-disable-next-line no-console
-    console.error('Service worker registration failed: ', error);
-  }
-});
+registerSW({ immediate: true });
 
 const app = createApp(Forms as Component);
 initSentry(app, 'web-forms', clientConfig.sentryDsn);

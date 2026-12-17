@@ -142,9 +142,9 @@ test.describe('ODK Web Forms', () => {
           if(normalisedMsg.includes('downloadable font: download failed')) return true;
           if(normalisedMsg !== 'Failed to load resource: the server responded with a status of 401 (Unauthorized)') return false;
           const { url } = consoleMsg.location();
-          return url.startsWith('http://central-test.localhost/v1/form-links/') ||
-                 url === `http://central-test.localhost/v1/projects/${projectId}?verbs=true` ||
-                 url === `http://central-test.localhost/v1/projects/${projectId}/forms/${publishedForm.xmlFormId}`;
+          return url.includes('/v1/form-links/') ||
+                 url.endsWith(`/v1/projects/${projectId}?verbs=true`) ||
+                 url.endsWith(`/v1/projects/${projectId}/forms/${publishedForm.xmlFormId}`);
         });
 
         await page.goto(appUrl + t.url(publishedForm));

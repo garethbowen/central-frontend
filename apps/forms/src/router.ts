@@ -80,4 +80,6 @@ const router = createRouter({
   routes,
 });
 
+// TODO add a before each check for sw update to refresh if navigating between forms
+
 export default router;

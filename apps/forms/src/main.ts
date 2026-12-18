@@ -2,7 +2,6 @@ import type { Component } from 'vue';
 import { createApp } from 'vue';
 import PrimeVue from 'primevue/config';
 import { odkThemePreset } from '../../../packages/web-forms/src/odk-theme-preset';
-import { registerSW } from 'virtual:pwa-register';
 
 import { DEFAULT_MAP_PROVIDER, type MapProvider, webFormsPlugin } from '@getodk/web-forms';
 import Forms from './Forms.vue';
@@ -11,6 +10,7 @@ import router from './router';
 import { i18n } from './i18n';
 import initSentry from './utils/sentry';
 import { MAP_PROVIDER } from './utils/injection-keys';
+import { initServiceWorker } from './service-worker.ts'
 
 import './assets/style.scss';
 
@@ -36,7 +36,7 @@ const resolveMapProvider = (googleMapsKey: string | undefined): MapProvider => {
 
 const clientConfig = await fetchClientConfig();
 
-registerSW({ immediate: true });
+initServiceWorker();
 
 const app = createApp(Forms as Component);
 initSentry(app, 'web-forms', clientConfig.sentryDsn);

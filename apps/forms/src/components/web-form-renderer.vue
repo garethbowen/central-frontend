@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { computed, inject, onMounted, ref } from 'vue';
+import { computed, inject, onMounted, ref, watch } from 'vue';
 import { OdkWebForm, POST_SUBMIT__NEW_INSTANCE } from '@getodk/web-forms';
 import { type InstanceSnapshot, type MonolithicInstancePayload } from '@getodk/xforms-engine';
 import { postPrimaryInstance, uploadAttachment, getFormAttachment, type Form } from '../utils/api';
@@ -15,6 +15,7 @@ import { setLocale } from '../i18n';
 import { clearExpiredAutosaves, deleteAutosave, getAutosave, setAutosave, type AutosaveValue } from '../utils/autosave';
 import { MAP_PROVIDER } from '../utils/injection-keys';
 import Dialog, { type Status } from './dialog.vue';
+import { isUpdateReady } from '../service-worker.ts';
 
 defineOptions({
   name: 'WebFormRenderer'
@@ -355,9 +356,13 @@ onMounted(async () => {
 });
 
 const fillOutAgain = () => {
-  visibleModal.value = undefined;
-  if (confirmClose.value) {
-    window.addEventListener('beforeunload', beforeUnload);
+  if (isUpdateReady.value) {
+    window.location.reload();
+  } else {
+    visibleModal.value = undefined;
+    if (confirmClose.value) {
+      window.addEventListener('beforeunload', beforeUnload);
+    }
   }
 }
 </script>

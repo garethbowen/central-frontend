@@ -78,7 +78,7 @@ const devAppRouter = () => ({
 
 const getFormsPwaPlugin = () => {
   return VitePWA({
-    injectRegister: false,
+    injectRegister: null,
     registerType: 'autoUpdate',
     manifest: {
       name: 'ODK Web Forms',

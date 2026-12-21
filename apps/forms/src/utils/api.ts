@@ -1,6 +1,7 @@
 export interface Form {
   name: string;
   xmlFormId: string;
+  version: string;
   projectId: number;
   enketoId: string;
   state: string;
@@ -28,6 +29,7 @@ interface BackendStatusResponseBody {
 interface BackendFormResponseBody {
   name: string;
   xmlFormId: string;
+  version: string;
   enketoId: string;
   projectId: number;
   state: string;
@@ -125,6 +127,7 @@ const getForm = async (url: string): Promise<Form> => {
   return {
     name: result.name,
     xmlFormId: result.xmlFormId,
+    version: result.version,
     enketoId: result.enketoId,
     projectId: result.projectId,
     state: result.state,

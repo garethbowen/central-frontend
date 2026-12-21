@@ -9,46 +9,67 @@ import  {
 import { readFormXml, writeFormXml, writeFormAttachment, readFormAttachment } from './fs';
 import { getFormById, getFormByEnketoId, setForm } from './index';
 
+async function updateAllAttachments(form: Form, draft: boolean, st?: string | null) {
+  const attachments = await fetchFormAttachments(form.projectId, form.xmlFormId, draft, st);
+  await Promise.all(attachments.map(async attachment => {
+    const response = await fetchFormAttachment(form, attachment.name, st);
+    return writeFormAttachment(form.projectId, form.xmlFormId, attachment.name, response);
+  }));
+};
+
+async function updateFormXml(projectId: number, formId: string, draft: boolean, st?: string | null): Promise<string> {
+  const xml = await fetchFormXml(projectId, formId, draft, st);
+  await writeFormXml(projectId, formId, xml);
+  return xml;
+}
+
+async function updateForm(local: Form | undefined, remote: Form, draft: boolean, st?: string | null): Promise<Form> {
+  if (local?.version === remote.version) {
+    return local;
+  }
+  await Promise.all([
+    updateAllAttachments(remote, draft, st),
+    updateFormXml(remote.projectId, remote.xmlFormId, draft, st)
+  ]);
+  await setForm(remote);
+  return remote;
+};
+
+async function getRemoteById(local: Form | undefined, projectId: number, xmlFormId: string, draft: boolean, st?: string | null): Promise<Form> {
+  const remote = await fetchByFormId(projectId, xmlFormId, draft, st);
+  return updateForm(local, remote, draft, st);
+};
+
+async function getRemoteByEnketoId(local: Form | undefined, enketoId: string, st?: string | null): Promise<Form> {
+  const remote = await fetchByEnketoId(enketoId, st);
+  return updateForm(local, remote, false, st);
+};
+
 export async function getById(projectId: number, xmlFormId: string, draft: boolean, st?: string | null): Promise<Form> {
   // TODO if !draft ?
   const local = await getFormById(projectId, xmlFormId);
+  const remote = getRemoteById(local, projectId, xmlFormId, draft, st);
   if (local) {
     return local;
-  }
-
-  const remote = await fetchByFormId(projectId, xmlFormId, draft, st);
-  if (!draft) {
-    const attachments = await fetchFormAttachments(projectId, xmlFormId, draft, st);
-    await Promise.all(attachments.map(async attachment => {
-      const response = await fetchFormAttachment(remote, attachment.name, st);
-      return writeFormAttachment(projectId, xmlFormId, attachment.name, response);
-    }));
-    await setForm(remote);
   }
   return remote;
 };
 
 export async function getByEnketoId(enketoId: string, st?: string | null): Promise<Form> {
   const local = await getFormByEnketoId(enketoId);
+  const remote = getRemoteByEnketoId(local, enketoId, st);
   if (local) {
     return local;
   }
-
-  const remote = await fetchByEnketoId(enketoId, st);
-  await setForm(remote);
   return remote;
 };
 
 export async function getFormXml(projectId: number, formId: string, draft: boolean, st?: string | null): Promise<string> {
-  // TODO if !draft ?
   const local = await readFormXml(projectId, formId);
   if (local) {
-    // TODO should we modify webforms vue component to take a file handle?
     return await local.text();
   }
-  const xml = await fetchFormXml(projectId, formId, draft, st);
-  await writeFormXml(projectId, formId, xml);
-  return xml;
+  return updateFormXml(projectId, formId, draft, st);
 };
 
 export async function getFormAttachment(form: Form, fileName: string, st?: string | null): Promise<Response> {

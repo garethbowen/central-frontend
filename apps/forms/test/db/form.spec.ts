@@ -34,6 +34,7 @@ describe('form db', () => {
     autosaveEnabled: true,
     once: false
   };
+  // TODO test offline/errors from server
 
   describe('getById', () => {
     it('fetches when no local form found', async () => {

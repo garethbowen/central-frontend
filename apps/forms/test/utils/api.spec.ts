@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getProject, getFormByFormId, getFormByEnketoId, getFormXml, getSubmissionAttachmentNames } from '../../src/utils/api';
+import { getProject, getFormByFormId, getFormByEnketoId, getFormXml, getSubmissionAttachmentNames, type Form } from '../../src/utils/api';
 
 describe('Test api utility', () => {
 
@@ -97,9 +97,10 @@ describe('Test api utility', () => {
 
   describe('getForm', () => {
 
-    const expectedForm = {
+    const expectedForm: Form = {
       name: 'Simple',
       xmlFormId: 'simple',
+      version: '2.1',
       enketoId: 'abcdef',
       enketoOnceId: 'singlesubmissiononly',
       projectId: 5,

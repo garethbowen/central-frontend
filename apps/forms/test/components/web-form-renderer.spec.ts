@@ -37,6 +37,7 @@ describe('WebFormRenderer', () => {
   const DEFAULT_FORM: Form = {
     name: 'simple',
     xmlFormId: 'simple',
+    version: '2.6',
     projectId: 1,
     enketoId: '',
     state: 'open',

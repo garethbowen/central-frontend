@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils';
+import { enableAutoUnmount, mount, flushPromises, VueWrapper } from '@vue/test-utils';
 import { useRoute, createRouter, createWebHistory, type RouteLocationNormalizedLoadedGeneric } from 'vue-router';
 import { i18n } from '../../src/i18n.ts';
 import PrimeVue from 'primevue/config';
 import Submission from '../../src/components/submission.vue';
 import { h } from 'vue';
+import { clearAllTables } from '../db/clear.ts';
 
 vi.mock('vue-router', async () => {
   const actual = await vi.importActual('vue-router');
@@ -14,21 +15,6 @@ vi.mock('vue-router', async () => {
   };
 });
 
-vi.mock('../../src/db/fs', () => ({
-  readFormXml: vi.fn(),
-  writeFormXml: vi.fn(),
-  readFormAttachment: vi.fn(),
-  writeFormAttachment: vi.fn(),
-}));
-
-vi.mock('../../src/db/index', () => ({
-  getProject: vi.fn(),
-  setProject: vi.fn(),
-  getFormById: vi.fn(),
-  getFormByEnketoId: vi.fn(),
-  setForm: vi.fn(),
-}));
-
 const router = createRouter({
   history: createWebHistory(),
   routes: [{ path: '/', component: { template: '<div>Home</div>' } }],
@@ -37,11 +23,16 @@ const router = createRouter({
 describe('Submission', () => {
 
   enableAutoUnmount(afterEach);
+
+  beforeEach(async () => {
+    await clearAllTables();
+  });
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  const mountComponent = async () => {
+  const mountComponent = async (): Promise<VueWrapper<InstanceType<typeof Submission>>> => {
     const component = mount(Submission, {
       global: {
         plugins: [router, i18n, PrimeVue],
@@ -65,6 +56,20 @@ describe('Submission', () => {
   interface MockRequestOptions {
     formState: 'closed' | 'closing' | 'open';
   }
+
+  const waitForForm = async (component: VueWrapper<InstanceType<typeof Submission>>) => {
+    await vi.waitFor(() => {
+      const form = component.find('.odk-form');
+      expect(form.exists()).to.equal(true);
+    });
+  };
+
+  const waitForDialog = async (component: VueWrapper<InstanceType<typeof Submission>>) => {
+    await vi.waitFor(() => {
+      const dialog = component.find('.p-dialog');
+      expect(dialog.exists()).to.equal(true);
+    });
+  };
   
   describe('given projectid and form id', () => {
 
@@ -78,7 +83,7 @@ describe('Submission', () => {
     };
   
     const mockRequests = (options?: MockRequestOptions) => {
-      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', vi.fn()
         // get project
         .mockResolvedValueOnce({
           ok: true,
@@ -94,6 +99,7 @@ describe('Submission', () => {
           status: 200,
           json: () => Promise.resolve({
             name: 'my form',
+            version: '2.2',
             xmlFormId: 'myform',
             projectId: 123,
             enketoId: 'myformenketoid',
@@ -113,23 +119,21 @@ describe('Submission', () => {
           ok: true,
           status: 200,
           text: () => Promise.resolve('<root/>'),
-        });
-      vi.stubGlobal('fetch', fetchMock);
-      return fetchMock;
+        }));
     };
 
     it('should show ODK Web Form', async () => {
+      mockRequests();
       mockRoute();
-      const fetchMock = mockRequests();
+
       const component = await mountComponent();
-      expect(fetchMock).toHaveBeenCalledTimes(4);
-      const form = component.find('.odk-form');
-      expect(form.exists()).to.equal(true);
+      await waitForForm(component);
+      expect(fetch).toHaveBeenCalledTimes(4);
     });
 
     it('should show dialog when form request 404s', async () => {
       mockRoute();
-      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', vi.fn()
         // get project
         .mockResolvedValueOnce({
           ok: true,
@@ -141,54 +145,48 @@ describe('Submission', () => {
           ok: false,
           status: 404,
           json: () => Promise.resolve({ message: 'nope', code: 404 }),
-        })
-      vi.stubGlobal('fetch', fetchMock);
+        }));
       const component = await mountComponent();
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      await waitForDialog(component);
+      expect(fetch).toHaveBeenCalledTimes(2);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(false);
-      const dialog = component.find('.p-dialog');
-      expect(dialog.exists()).to.equal(true);
     });
 
     it('should show dialog when form is closing', async () => {
       mockRoute();
-      const fetchMock = mockRequests({ formState: 'closing' });
+      mockRequests({ formState: 'closing' });
       const component = await mountComponent();
+      await waitForDialog(component);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(false);
-      const dialog = component.find('.p-dialog');
-      expect(dialog.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetch).toHaveBeenCalledTimes(4);
     });
 
     it('should show dialog when form is closed', async () => {
       mockRoute();
-      const fetchMock = mockRequests({ formState: 'closed' });
+      mockRequests({ formState: 'closed' });
       const component = await mountComponent();
+      await waitForDialog(component);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(false);
-      const dialog = component.find('.p-dialog');
-      expect(dialog.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetch).toHaveBeenCalledTimes(4);
     });
 
     it('should show form for draft submissions even when closed', async () => {
       mockRoute('DraftSubmissionNew');
-      const fetchMock = mockRequests({ formState: 'closed' });
+      mockRequests({ formState: 'closed' });
       const component = await mountComponent();
-      const form = component.find('.odk-form');
-      expect(form.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(4);
+      await waitForForm(component);
+      expect(fetch).toHaveBeenCalledTimes(4);
     });
 
     it('should show form for editing submissions even when closed', async () => {
       mockRoute('SubmissionEdit');
-      const fetchMock = mockRequests({ formState: 'closed' });
+      mockRequests({ formState: 'closed' });
       const component = await mountComponent();
-      const form = component.find('.odk-form');
-      expect(form.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(4);
+      await waitForForm(component);
+      expect(fetch).toHaveBeenCalledTimes(4);
     });
   });
 
@@ -203,7 +201,7 @@ describe('Submission', () => {
     })
   
     const mockRequests = (options?: MockRequestOptions) => {
-      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', vi.fn()
         // get form
         .mockResolvedValueOnce({
           ok: true,
@@ -211,6 +209,7 @@ describe('Submission', () => {
           json: () => Promise.resolve({
             name: 'my form',
             xmlFormId: 'myform',
+            version: '55',
             projectId: 123,
             enketoId: 'myformenketoid',
             state: options?.formState ?? 'open',
@@ -218,59 +217,58 @@ describe('Submission', () => {
             webformsEnabled: true,
           }),
         })
+        // get form attachments
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([]),
+        })
         // get form xml
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
           text: () => Promise.resolve('<root/>'),
-        });
-      vi.stubGlobal('fetch', fetchMock);
-      return fetchMock;
+        }));
     };
 
     it('should show ODK Web Form', async () => {
-      const fetchMock = mockRequests();
+      mockRequests();
       const component = await mountComponent();
-      const form = component.find('.odk-form');
-      expect(form.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      await waitForForm(component);
+      expect(fetch).toHaveBeenCalledTimes(3);
     });
 
     it('should show dialog when form request 404s', async () => {
-      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', vi.fn()
         // get form
         .mockResolvedValueOnce({
           ok: false,
           status: 404,
           json: () => Promise.resolve({ message: 'nope', code: 404 }),
-        })
-      vi.stubGlobal('fetch', fetchMock);
+        }));
       const component = await mountComponent();
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await waitForDialog(component);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(false);
-      const dialog = component.find('.p-dialog');
-      expect(dialog.exists()).to.equal(true);
+      expect(fetch).toHaveBeenCalledTimes(1);
     });
 
     it('should show dialog when form is closing', async () => {
-      const fetchMock = mockRequests({ formState: 'closing' });
+      mockRequests({ formState: 'closing' });
       const component = await mountComponent();
+      await waitForDialog(component);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(false);
-      const dialog = component.find('.p-dialog');
-      expect(dialog.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledTimes(3);
     });
 
     it('should show dialog when form is closed', async () => {
-      const fetchMock = mockRequests({ formState: 'closed' });
+      mockRequests({ formState: 'closed' });
       const component = await mountComponent();
+      await waitForDialog(component);
       const form = component.find('.odk-form');
       expect(form.exists()).to.equal(false);
-      const dialog = component.find('.p-dialog');
-      expect(dialog.exists()).to.equal(true);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledTimes(3);
     });
   });
 

@@ -41,7 +41,18 @@ describe('EnketoIframe', () => {
       attachTo: document.body,
       props: {
         enketoId,
-        form: { name: 'simple', xmlFormId: '', projectId: 1, enketoId, state: 'open', draft: false, webformsEnabled: false },
+        form: {
+          name: 'simple',
+          version: '1',
+          xmlFormId: '',
+          projectId: 1,
+          enketoId,
+          state: 'open',
+          draft: false,
+          webformsEnabled: false,
+          autosaveEnabled: true,
+          once: false
+        },
         actionType
       }
     });

@@ -22,6 +22,12 @@ test.describe('Offline features', () => {
 
   // TODO test public forms cache too
 
+  test.beforeEach(({ allowedLogs }) => {
+    allowedLogs.push((_, normalisedMsg) => {
+      return normalisedMsg === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED';
+    });
+  });
+
   test('loads form', async ({ page, context }) => {
 
     await login(page);

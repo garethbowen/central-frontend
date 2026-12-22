@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, defineAsyncComponent } from 'vue';
 import { useRoute } from 'vue-router';
-import { getFormByFormId, getFormXml, RequestError, type Form } from '../utils/api.ts';
+import { getFormByFormId, getFormXml, type Form } from '../utils/api.ts';
 import { hideSpinner } from '../utils/spinner.ts';
 import { getDefaultParameters } from '../utils/default-parameters.ts';
+import { RequestError } from '../errors/RequestError.ts';
 
 const props = defineProps({
   draft: Boolean,

@@ -85,6 +85,8 @@ const getFormsPwaPlugin = () => {
       short_name: 'ODK Forms',
       description: 'ODK Web Forms',
       start_url: '/',
+      // TODO this is caching way too much because it's picking up the /v1 requests as well.
+      // fixed when we switch to /f/ scope
       scope: '/',
       display: 'standalone',
       theme_color: '#0a80a3',

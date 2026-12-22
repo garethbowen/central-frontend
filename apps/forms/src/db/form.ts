@@ -45,26 +45,34 @@ async function getRemoteByEnketoId(local: Form | undefined, enketoId: string, st
   return updateForm(local, remote, false, st);
 };
 
-export async function getById(projectId: number, xmlFormId: string, draft: boolean, st?: string | null): Promise<Form> {
-  // TODO if !draft ?
-  const local = await getFormById(projectId, xmlFormId);
-  const remote = getRemoteById(local, projectId, xmlFormId, draft, st);
+async function tryUpdateCache<T>(local: T | undefined, update: () => Promise<T>): Promise<T> {
+  const remote = update(); // don't await, so the update happens in the background
+  void remote.catch(() => {
+    // quietly handle errors when updating the cache in the background
+  });
   if (local) {
     return local;
   }
   return remote;
+};
+
+export async function getById(projectId: number, xmlFormId: string, draft: boolean, st?: string | null): Promise<Form> {
+  if (draft) {
+    return fetchByFormId(projectId, xmlFormId, draft, st);
+  }
+  const local = await getFormById(projectId, xmlFormId);
+  return tryUpdateCache(local, () => getRemoteById(local, projectId, xmlFormId, draft, st));
 };
 
 export async function getByEnketoId(enketoId: string, st?: string | null): Promise<Form> {
   const local = await getFormByEnketoId(enketoId);
-  const remote = getRemoteByEnketoId(local, enketoId, st);
-  if (local) {
-    return local;
-  }
-  return remote;
+  return tryUpdateCache(local, () => getRemoteByEnketoId(local, enketoId, st));
 };
 
 export async function getFormXml(projectId: number, formId: string, draft: boolean, st?: string | null): Promise<string> {
+  if (draft) {
+    return await fetchFormXml(projectId, formId, draft, st);
+  }
   const local = await readFormXml(projectId, formId);
   if (local) {
     return await local.text();
@@ -73,6 +81,9 @@ export async function getFormXml(projectId: number, formId: string, draft: boole
 };
 
 export async function getFormAttachment(form: Form, fileName: string, st?: string | null): Promise<Response> {
+  if (form.draft) {
+    return await fetchFormAttachment(form, fileName, st);
+  }
   const local = await readFormAttachment(form.projectId, form.xmlFormId, fileName);
   if (local) {
     return new Response(local, {

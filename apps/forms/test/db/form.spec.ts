@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFormAttachments, getFormByFormId, getFormAttachment as fetchFormAttachment, getFormXml as fetchFormXml, type Form, getFormByEnketoId } from '../../src/utils/api';
 import { getByEnketoId, getById, getFormAttachment, getFormXml } from '../../src/db/form';
-import { clearAllTables } from './clear';
+import { clearAllTables, clearFs } from './clear';
 
 vi.mock('../../src/utils/api', () => ({
   getFormByFormId: vi.fn(),
@@ -15,6 +15,7 @@ describe('form db', () => {
 
   beforeEach(async () => {
     await clearAllTables();
+    await clearFs();
   });
 
   afterEach(() => {
@@ -34,9 +35,14 @@ describe('form db', () => {
     autosaveEnabled: true,
     once: false
   };
-  // TODO test offline/errors from server
 
   describe('getById', () => {
+
+    it('throws when offline and no cache', async () => {
+      vi.mocked(getFormByFormId).mockThrow(new TypeError('offline'));
+      await expect(() => getById(5, 'qs', false)).rejects.toThrow();
+    });
+
     it('fetches when no local form found', async () => {
       vi.mocked(getFormByFormId).mockResolvedValue(FORM);
       vi.mocked(fetchFormXml).mockResolvedValue('<xml/>');
@@ -46,6 +52,24 @@ describe('form db', () => {
       expect(actual.version).toEqual('v1');
       expect(getFormByFormId).toHaveBeenCalledTimes(1);
       expect(getFormAttachments).toHaveBeenCalledTimes(1);
+    });
+
+    it('loads from cache when offline', async () => {
+      vi.mocked(getFormByFormId)
+        .mockResolvedValueOnce(FORM)
+        .mockThrow(new TypeError('offline'));
+      vi.mocked(fetchFormXml)
+        .mockResolvedValueOnce('<xml/>')
+        .mockThrow(new TypeError('offline'));
+      vi.mocked(getFormAttachments)
+        .mockResolvedValueOnce([])
+        .mockThrow(new TypeError('offline'));
+      const actual = await getById(5, 'qs', false);
+      expect(actual.name).toEqual('questions');
+      expect(actual.version).toEqual('v1');
+      const cached = await getById(5, 'qs', false);
+      expect(cached.name).toEqual('questions');
+      expect(cached.version).toEqual('v1');
     });
 
     it('fetches all attachments', async () => {
@@ -78,6 +102,20 @@ describe('form db', () => {
         const actual = await getById(5, 'qs', false);
         expect(actual.version).toEqual('v2');
       });
+    });
+
+    it('draft requests skip the cache', async () => {
+      const updatedForm = { ...FORM, version: 'v2' };
+      vi.mocked(getFormByFormId)
+        .mockResolvedValueOnce(FORM)
+        .mockResolvedValue(updatedForm);
+      vi.mocked(fetchFormXml).mockResolvedValue('<xml/>');
+      vi.mocked(getFormAttachments).mockResolvedValue([]);
+      const first = await getById(5, 'qs', false);
+      const draft = await getById(5, 'qs', true);
+      expect(first).toEqual(FORM);
+      expect(draft).toEqual(updatedForm);
+      expect(getFormByFormId).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -131,6 +169,18 @@ describe('form db', () => {
       vi.mocked(fetchFormXml).mockResolvedValue('<xml/>');
       const actual = await getFormXml(5, 'qs', false);
       expect(actual).toEqual('<xml/>');
+    });
+
+    it('skips cache when draft', async () => {
+      vi.mocked(fetchFormXml)
+        .mockResolvedValueOnce('<xml>1</xml>')
+        .mockResolvedValue('<xml>2</xml>');
+      const actual = await getFormXml(5, 'qs', false);
+      expect(actual).toEqual('<xml>1</xml>');
+      const cached = await getFormXml(5, 'qs', false);
+      expect(cached).toEqual('<xml>1</xml>');
+      const updated = await getFormXml(5, 'qs', true);
+      expect(updated).toEqual('<xml>2</xml>');
     });
   });
 });

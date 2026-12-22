@@ -1,3 +1,5 @@
+import { RequestError } from '../errors/RequestError';
+
 export interface Form {
   name: string;
   xmlFormId: string;
@@ -42,16 +44,6 @@ interface BackendFormResponseBody {
 interface BackendAttachmentResponseBody {
   name: string;
   exists: boolean;
-}
-
-export class RequestError extends Error {
-  public statusCode: number;
-
-  constructor(message: string, statusCode: number) {
-    super(message);
-    this.statusCode = statusCode;
-    Object.setPrototypeOf(this, new.target.prototype);
-  }
 }
 
 export const queryString = (query:object) => {

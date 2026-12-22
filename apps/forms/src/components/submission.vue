@@ -5,14 +5,14 @@ import {
   type Form,
   getSubmissionAttachmentNames,
   type Project,
-  queryString,
-  RequestError
+  queryString
 } from '../utils/api.ts';
 import Dialog from './dialog.vue';
 import { hideSpinner } from '../utils/spinner.ts';
 import { getDefaultParameters } from '../utils/default-parameters.ts';
 import { get as getProject } from '../db/project.ts';
 import { getById as getFormByFormId, getByEnketoId as getFormByEnketoId, getFormXml } from '../db/form.ts';
+import { RequestError } from '../errors/RequestError.ts';
 
 const props = defineProps({
   draft: Boolean,

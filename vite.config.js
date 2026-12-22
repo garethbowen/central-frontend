@@ -161,7 +161,7 @@ export default defineConfig(({ mode }) => ({
       fullInstall: false,
       dropMessageCompiler: true
     }),
-    ...(isForms || mode === 'development' ? [ getFormsPwaPlugin() ] : [])
+    ...(isForms || mode === 'development' || mode === 'test' ? [ getFormsPwaPlugin() ] : [])
   ],
   resolve: {
     alias: {

@@ -103,6 +103,8 @@ const getFormsPwaPlugin = () => {
       ],
     },
     workbox: {
+      skipWaiting: true,
+      clientsClaim: true,
       globPatterns: [
         '**/*/forms/*.{js,css,html,woff,woff2,ico,png,svg,wasm}',
         '../public/wf-init-check.js'

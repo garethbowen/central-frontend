@@ -19,6 +19,8 @@ interface ClientConfig {
   googleMapsKey?: string;
 }
 
+initServiceWorker();
+
 const fetchClientConfig = async (): Promise<ClientConfig> => {
   try {
     const response = await fetch('/client-config.json');
@@ -35,8 +37,6 @@ const resolveMapProvider = (googleMapsKey: string | undefined): MapProvider => {
 };
 
 const clientConfig = await fetchClientConfig();
-
-initServiceWorker();
 
 const app = createApp(Forms as Component);
 initSentry(app, 'web-forms', clientConfig.sentryDsn);
